@@ -4,7 +4,6 @@ import {
   Check,
   CheckCircle2,
   ChevronDown,
-  ChevronRight,
   Circle,
   Crown,
   Info,
@@ -335,69 +334,34 @@ export function App() {
     <div className="studio-layout">
       {/* Mobile App Top Bar */}
       <header className="mobile-appbar">
-        <div className="mobile-appbar-left">
-          <button
-            type="button"
-            className="icon-btn"
-            onClick={() => setMobileMenuOpen(true)}
-            aria-label="Abrir módulos e exercícios"
-          >
-            <Menu size={20} />
-          </button>
-          <div className="mobile-brand-row">
-            <img
-              src="/icons/icon-192.png"
-              alt="Universo Paradiddle"
-              className="mobile-brand-logo"
-            />
-            <div className="mobile-brand">
-              <span className="mobile-brand-title">Universo Paradiddle</span>
-              <span className="mobile-brand-sub">
-                {activeModule.shortTitle} • {activeSection.shortTitle}
-              </span>
-            </div>
-          </div>
-        </div>
+        <button
+          type="button"
+          className="icon-btn"
+          onClick={() => setMobileMenuOpen(true)}
+          aria-label="Abrir módulos e exercícios"
+        >
+          <Menu size={20} />
+        </button>
 
-        <div className="mobile-appbar-right">
-          <div className="notation-toggle compact" role="group" aria-label="Manulação Destro ou Canhoto">
-            <button
-              type="button"
-              className={`notation-btn ${handedness === 'destro' ? 'active' : ''}`}
-              onClick={() => setHandedness('destro')}
-            >
-              Destro
-            </button>
-            <button
-              type="button"
-              className={`notation-btn ${handedness === 'canhoto' ? 'active' : ''}`}
-              onClick={() => setHandedness('canhoto')}
-            >
-              Canhoto
-            </button>
-          </div>
+        <div className="mobile-ex-strip" aria-label="Lista rápida de exercícios">
+          {activeSection.exercises.map((ex, idx) => {
+            const selected = ex.id === activeExercise.id;
+            const done = completedIds.includes(ex.id);
+            return (
+              <button
+                key={ex.id}
+                type="button"
+                className={`ex-chip ${selected ? 'active' : ''} ${done ? 'done' : ''}`}
+                onClick={() =>
+                  handleSelectExercise(activeModule.id, activeSection.id, ex.id)
+                }
+              >
+                {idx + 1}
+              </button>
+            );
+          })}
         </div>
       </header>
-
-      {/* Mobile Exercise Quick Strip */}
-      <div className="mobile-ex-strip" aria-label="Lista rápida de exercícios">
-        {activeSection.exercises.map((ex, idx) => {
-          const selected = ex.id === activeExercise.id;
-          const done = completedIds.includes(ex.id);
-          return (
-            <button
-              key={ex.id}
-              type="button"
-              className={`ex-chip ${selected ? 'active' : ''} ${done ? 'done' : ''}`}
-              onClick={() =>
-                handleSelectExercise(activeModule.id, activeSection.id, ex.id)
-              }
-            >
-              {idx + 1}
-            </button>
-          );
-        })}
-      </div>
 
       {/* Desktop Rail / Mobile Drawer */}
       {mobileMenuOpen && (
@@ -411,19 +375,32 @@ export function App() {
       <aside className={`rail ${mobileMenuOpen ? 'open' : ''}`}>
         <div className="rail-top">
           <div className="rail-brand-row">
-            <div className="brand">
-              <div className="brand-icon" aria-hidden="true">
-                <img
-                  src="/icons/icon-192.png"
-                  alt="Universo Paradiddle"
-                  className="brand-logo-img"
-                />
+            <button
+              type="button"
+              className="brand brand-trigger"
+              onClick={() => {
+                setDraftName(profileName);
+                setUpdateStatus(null);
+                setProfileModalOpen(true);
+              }}
+              title="Abrir Meu Perfil"
+              aria-label="Abrir Meu Perfil"
+            >
+              <div className="brand-icon-col">
+                <div className="brand-icon" aria-hidden="true">
+                  <img
+                    src="/icons/icon-192.png"
+                    alt="Universo Paradiddle"
+                    className="brand-logo-img"
+                  />
+                </div>
+                <span className="brand-profile-label">Perfil</span>
               </div>
               <div className="brand-text">
                 <h1>Universo Paradiddle</h1>
                 <span>Da técnica à criatividade.</span>
               </div>
-            </div>
+            </button>
 
             <button
               type="button"
@@ -475,36 +452,6 @@ export function App() {
             </div>
           )}
 
-          <button
-            type="button"
-            className="profile-card"
-            onClick={() => {
-              setDraftName(profileName);
-              setUpdateStatus(null);
-              setProfileModalOpen(true);
-            }}
-            aria-label="Abrir informações do perfil"
-          >
-            <div className="profile-avatar" aria-hidden="true">
-              {profilePhoto ? (
-                <img src={profilePhoto} alt={profileName} className="profile-avatar-img" />
-              ) : profileName.trim() ? (
-                profileInitials
-              ) : (
-                <User size={18} />
-              )}
-            </div>
-
-            <div className="profile-info">
-              <span className="profile-name">{profileName}</span>
-              <span className="profile-meta">
-                {profileLevel} • Plano Pro
-              </span>
-            </div>
-
-            <ChevronRight size={16} className="profile-chevron" />
-          </button>
-
           <div className="progress-box">
             <div className="progress-header">
               <span>Progresso</span>
@@ -517,6 +464,30 @@ export function App() {
                 className="progress-fill"
                 style={{ width: `${progressPercent}%` }}
               />
+            </div>
+          </div>
+
+          <div className="rail-handedness-box">
+            <span className="rail-handedness-label">Manulação</span>
+            <div
+              className="notation-toggle"
+              role="group"
+              aria-label="Manulação Destro ou Canhoto"
+            >
+              <button
+                type="button"
+                className={`notation-btn ${handedness === 'destro' ? 'active' : ''}`}
+                onClick={() => setHandedness('destro')}
+              >
+                Destro
+              </button>
+              <button
+                type="button"
+                className={`notation-btn ${handedness === 'canhoto' ? 'active' : ''}`}
+                onClick={() => setHandedness('canhoto')}
+              >
+                Canhoto
+              </button>
             </div>
           </div>
 
@@ -622,32 +593,14 @@ export function App() {
                 </span>
                 <span className="pill">{activeExercise.difficulty}</span>
               </div>
+              <div className="mobile-context-line">
+                {activeModule.title} — {activeSection.shortTitle}
+              </div>
               <h2 className="hero-title">{activeExercise.title}</h2>
               <p className="hero-desc">{activeExercise.description}</p>
             </div>
 
             <div className="hero-actions">
-              <div
-                className="notation-toggle desktop-handedness"
-                role="group"
-                aria-label="Manulação Destro ou Canhoto"
-              >
-                <button
-                  type="button"
-                  className={`notation-btn ${handedness === 'destro' ? 'active' : ''}`}
-                  onClick={() => setHandedness('destro')}
-                >
-                  Destro
-                </button>
-                <button
-                  type="button"
-                  className={`notation-btn ${handedness === 'canhoto' ? 'active' : ''}`}
-                  onClick={() => setHandedness('canhoto')}
-                >
-                  Canhoto
-                </button>
-              </div>
-
               <button
                 type="button"
                 className={`done-toggle ${isDone ? 'done' : ''}`}
@@ -796,16 +749,19 @@ export function App() {
           aria-modal="true"
           aria-label="Manual para adicionar na tela inicial"
         >
-          <div className="profile-modal" onClick={(e) => e.stopPropagation()}>
+          <div
+            className="profile-modal install-modal"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="modal-header">
-              <h3>Adicionar à Tela Inicial</h3>
+              <h3>App na Tela Inicial</h3>
               <button
                 type="button"
                 className="icon-btn"
                 onClick={() => setInstallGuide(null)}
                 aria-label="Fechar manual"
               >
-                <X size={18} />
+                <X size={16} />
               </button>
             </div>
 
@@ -826,7 +782,7 @@ export function App() {
                 className={`notation-btn ${installGuide === 'ios' ? 'active' : ''}`}
                 onClick={() => setInstallGuide('ios')}
               >
-                iOS (iPhone / iPad)
+                iOS
               </button>
             </div>
 
@@ -834,64 +790,41 @@ export function App() {
               <ol className="install-steps">
                 <li>
                   <span className="step-num">1</span>
-                  <div>
-                    <strong>Abra no Safari</strong>
-                    <p>Acesse o Universo Paradiddle pelo navegador Safari no seu iPhone ou iPad.</p>
-                  </div>
+                  <p>Abra no navegador <strong>Safari</strong>.</p>
                 </li>
                 <li>
                   <span className="step-num">2</span>
-                  <div>
-                    <strong>Toque em Compartilhar</strong>
-                    <p>
-                      Toque no ícone <Share size={13} style={{ display: 'inline', verticalAlign: 'middle' }} /> (quadrado com seta para cima) na barra do navegador.
-                    </p>
-                  </div>
+                  <p>
+                    Toque em <strong>Compartilhar</strong>{' '}
+                    <Share size={12} style={{ display: 'inline', verticalAlign: 'middle' }} />.
+                  </p>
                 </li>
                 <li>
                   <span className="step-num">3</span>
-                  <div>
-                    <strong>Adicionar à Tela de Início</strong>
-                    <p>Role as opções e toque em <strong>&quot;Adicionar à Tela de Início&quot;</strong>.</p>
-                  </div>
+                  <p>Escolha <strong>&quot;Adicionar à Tela de Início&quot;</strong>.</p>
                 </li>
                 <li>
                   <span className="step-num">4</span>
-                  <div>
-                    <strong>Confirme</strong>
-                    <p>Toque em <strong>&quot;Adicionar&quot;</strong> no canto superior direito. O ícone aparecerá como um app!</p>
-                  </div>
+                  <p>Toque em <strong>&quot;Adicionar&quot;</strong>.</p>
                 </li>
               </ol>
             ) : (
               <ol className="install-steps">
                 <li>
                   <span className="step-num">1</span>
-                  <div>
-                    <strong>Abra no Google Chrome</strong>
-                    <p>Acesse o Universo Paradiddle pelo navegador Chrome no seu celular Android.</p>
-                  </div>
+                  <p>Abra no <strong>Google Chrome</strong>.</p>
                 </li>
                 <li>
                   <span className="step-num">2</span>
-                  <div>
-                    <strong>Abra o menu (⋮)</strong>
-                    <p>Toque nos <strong>3 pontinhos</strong> no canto superior direito da tela.</p>
-                  </div>
+                  <p>Toque nos <strong>3 pontinhos (⋮)</strong> no topo.</p>
                 </li>
                 <li>
                   <span className="step-num">3</span>
-                  <div>
-                    <strong>Adicionar à tela inicial</strong>
-                    <p>Toque em <strong>&quot;Adicionar à tela inicial&quot;</strong> ou <strong>&quot;Instalar aplicativo&quot;</strong>.</p>
-                  </div>
+                  <p>Toque em <strong>&quot;Adicionar à tela inicial&quot;</strong>.</p>
                 </li>
                 <li>
                   <span className="step-num">4</span>
-                  <div>
-                    <strong>Confirme</strong>
-                    <p>Toque em <strong>&quot;Adicionar&quot;</strong> / <strong>&quot;Instalar&quot;</strong> para criar o atalho em tela cheia.</p>
-                  </div>
+                  <p>Confirme em <strong>&quot;Adicionar&quot;</strong> / <strong>&quot;Instalar&quot;</strong>.</p>
                 </li>
               </ol>
             )}
@@ -1018,9 +951,7 @@ export function App() {
                     </button>
                   </div>
                 )}
-                <span className="modal-level">
-                  {profileLevel} • {completedIds.length}/{totalExercises} exercícios praticados
-                </span>
+                <span className="modal-level">{profileLevel}</span>
               </div>
             </div>
 
@@ -1044,25 +975,6 @@ export function App() {
               <div className="app-info-row">
                 <span>Versão do aplicativo</span>
                 <strong>v{APP_VERSION}</strong>
-              </div>
-              <div className="app-info-row">
-                <span>Manulação</span>
-                <div className="notation-toggle compact" role="group" aria-label="Manulação Destro ou Canhoto">
-                  <button
-                    type="button"
-                    className={`notation-btn ${handedness === 'destro' ? 'active' : ''}`}
-                    onClick={() => setHandedness('destro')}
-                  >
-                    Destro
-                  </button>
-                  <button
-                    type="button"
-                    className={`notation-btn ${handedness === 'canhoto' ? 'active' : ''}`}
-                    onClick={() => setHandedness('canhoto')}
-                  >
-                    Canhoto
-                  </button>
-                </div>
               </div>
             </div>
 

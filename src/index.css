@@ -72,6 +72,7 @@ button {
 .mobile-appbar,
 .mobile-ex-strip,
 .mobile-close-btn,
+.mobile-context-line,
 .drawer-backdrop {
   display: none;
 }
@@ -107,7 +108,19 @@ button {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 0 4px;
+  padding: 4px 6px;
+}
+
+.brand-trigger {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  border-radius: 12px;
+  transition: background 0.15s ease;
+}
+
+.brand-trigger:hover {
+  background: var(--bg-surface);
 }
 
 .brand-icon {
@@ -130,8 +143,24 @@ button {
   display: block;
 }
 
+.brand-icon-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.brand-profile-label {
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: var(--amber);
+  letter-spacing: 0.03em;
+  line-height: 1;
+}
+
 .brand-text h1 {
-  font-size: 1.12rem;
+  font-size: 1.08rem;
   font-weight: 800;
   letter-spacing: -0.02em;
   line-height: 1.2;
@@ -163,7 +192,7 @@ button {
 .install-callout-text {
   font-size: 0.74rem;
   font-weight: 700;
-  color: var(--amber);
+  color: var(--text-primary);
   line-height: 1.3;
 }
 
@@ -224,6 +253,21 @@ button {
   color: #67e8f9;
 }
 
+.install-modal {
+  max-width: 340px;
+  padding: 15px 16px;
+  gap: 10px;
+}
+
+.install-modal .modal-header h3 {
+  font-size: 0.98rem;
+}
+
+.install-modal .icon-btn {
+  width: 32px;
+  height: 32px;
+}
+
 .install-tabs {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -234,44 +278,45 @@ button {
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 6px;
 }
 
 .install-steps li {
   display: flex;
-  align-items: flex-start;
-  gap: 11px;
-  padding: 10px 12px;
-  border-radius: 12px;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 10px;
+  border-radius: 10px;
   background: var(--bg-rail);
   border: 1px solid var(--border-subtle);
 }
 
 .step-num {
-  width: 24px;
-  height: 24px;
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
   background: var(--amber-soft);
   color: var(--amber);
-  font-size: 0.78rem;
+  font-size: 0.72rem;
   font-weight: 800;
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  margin-top: 1px;
-}
-
-.install-steps strong {
-  display: block;
-  font-size: 0.85rem;
-  color: var(--text-primary);
-  margin-bottom: 2px;
 }
 
 .install-steps p {
   font-size: 0.78rem;
   color: var(--text-secondary);
-  line-height: 1.45;
+  line-height: 1.3;
+}
+
+.install-steps p strong {
+  color: var(--text-primary);
+}
+
+.install-modal .modal-btn {
+  padding: 9px 12px;
+  font-size: 0.82rem;
 }
 
 /* Profile Card in Rail */
@@ -636,6 +681,23 @@ button {
   border-radius: 999px;
   background: linear-gradient(90deg, var(--amber), var(--emerald));
   transition: width 0.25s ease;
+}
+
+.rail-handedness-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+}
+
+.rail-handedness-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-secondary);
 }
 
 .rail-section-label {
@@ -1280,18 +1342,12 @@ button {
   .mobile-appbar {
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    gap: 10px;
     padding: 10px 14px;
     padding-top: calc(10px + env(safe-area-inset-top));
     background: var(--bg-rail);
     border-bottom: 1px solid var(--border-subtle);
     flex-shrink: 0;
-  }
-
-  .mobile-appbar-left {
-    display: flex;
-    align-items: center;
-    gap: 10px;
   }
 
   .icon-btn {
@@ -1303,56 +1359,17 @@ button {
     display: grid;
     place-items: center;
     color: var(--text-primary);
-  }
-
-  .mobile-brand-row {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-  }
-
-  .mobile-brand-logo {
-    width: 32px;
-    height: 32px;
-    border-radius: 8px;
-    object-fit: cover;
-    border: 1px solid var(--border-strong);
     flex-shrink: 0;
   }
 
-  .mobile-brand {
-    display: flex;
-    flex-direction: column;
-  }
-
-  .mobile-brand-title {
-    font-size: 0.96rem;
-    font-weight: 800;
-    letter-spacing: -0.02em;
-    line-height: 1.15;
-  }
-
-  .mobile-brand-sub {
-    font-size: 0.72rem;
-    color: var(--amber);
-    font-weight: 600;
-  }
-
-  .notation-toggle.compact .notation-btn {
-    padding: 5px 8px;
-    font-size: 0.72rem;
-  }
-
-  /* Quick Horizontal Exercise Strip */
+  /* Quick Horizontal Exercise Strip inside Top Bar */
   .mobile-ex-strip {
     display: flex;
     align-items: center;
-    gap: 7px;
-    padding: 9px 14px;
-    background: rgba(12, 15, 23, 0.92);
-    border-bottom: 1px solid var(--border-subtle);
+    gap: 6px;
+    flex: 1;
+    min-width: 0;
     overflow-x: auto;
-    flex-shrink: 0;
     scrollbar-width: none;
   }
 
@@ -1436,7 +1453,30 @@ button {
   }
 
   .hero-header {
-    align-items: center;
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .hero-actions {
+    gap: 8px;
+  }
+
+  .compact-mobile .notation-btn {
+    padding: 5px 8px;
+    font-size: 0.72rem;
+  }
+
+  .hero-meta {
+    display: none;
+  }
+
+  .mobile-context-line {
+    display: block;
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: var(--amber);
+    margin-bottom: 2px;
+    letter-spacing: 0.01em;
   }
 
   .hero-title {
@@ -1451,10 +1491,6 @@ button {
   .done-toggle {
     padding: 8px 12px;
     font-size: 0.78rem;
-  }
-
-  .desktop-handedness {
-    display: none;
   }
 
   .sheet-paper {
