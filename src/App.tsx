@@ -7,7 +7,6 @@ import {
   ChevronRight,
   Circle,
   Crown,
-  Drum,
   Info,
   Lightbulb,
   Menu,
@@ -345,11 +344,18 @@ export function App() {
           >
             <Menu size={20} />
           </button>
-          <div className="mobile-brand">
-            <span className="mobile-brand-title">Universo Paradiddle</span>
-            <span className="mobile-brand-sub">
-              {activeModule.shortTitle} • {activeSection.shortTitle}
-            </span>
+          <div className="mobile-brand-row">
+            <img
+              src="/icons/icon-192.png"
+              alt="Universo Paradiddle"
+              className="mobile-brand-logo"
+            />
+            <div className="mobile-brand">
+              <span className="mobile-brand-title">Universo Paradiddle</span>
+              <span className="mobile-brand-sub">
+                {activeModule.shortTitle} • {activeSection.shortTitle}
+              </span>
+            </div>
           </div>
         </div>
 
@@ -407,7 +413,11 @@ export function App() {
           <div className="rail-brand-row">
             <div className="brand">
               <div className="brand-icon" aria-hidden="true">
-                <Drum size={21} />
+                <img
+                  src="/icons/icon-192.png"
+                  alt="Universo Paradiddle"
+                  className="brand-logo-img"
+                />
               </div>
               <div className="brand-text">
                 <h1>Universo Paradiddle</h1>
