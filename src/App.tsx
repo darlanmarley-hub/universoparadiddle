@@ -582,20 +582,14 @@ export function App() {
 
       <main className="studio-main">
         <div className="studio-content">
+          <div className="context-line">
+            <span>{activeModule.title}</span>
+            <span className="context-sep">•</span>
+            <span>{activeSection.shortTitle}</span>
+          </div>
+
           <header className="hero-header">
             <div className="hero-info">
-              <div className="hero-meta">
-                <span className={`pill ${activeModule.accentColor}`}>
-                  {activeModule.shortTitle}
-                </span>
-                <span className={`pill ${activeSection.accentColor}`}>
-                  {activeSection.shortTitle}
-                </span>
-                <span className="pill">{activeExercise.difficulty}</span>
-              </div>
-              <div className="mobile-context-line">
-                {activeModule.title} — {activeSection.shortTitle}
-              </div>
               <h2 className="hero-title">{activeExercise.title}</h2>
               <p className="hero-desc">{activeExercise.description}</p>
             </div>
