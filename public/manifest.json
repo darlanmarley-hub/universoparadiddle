@@ -1,0 +1,10 @@
+{
+  "name": "Universo Paradiddle",
+  "short_name": "Paradiddle",
+  "description": "Da técnica à criatividade — Estudo de rudimentos e levadas.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#07090e",
+  "theme_color": "#07090e",
+  "orientation": "portrait-primary"
+}
