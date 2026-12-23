@@ -8,7 +8,17 @@ export const DRUM_KITS: { id: DrumKitId; label: string }[] = [
   { id: 'pearl-studio', label: 'Pearl Studio' },
 ];
 
-type DrumSampleKey = 'kick' | 'snareR' | 'snareL' | 'ST' | 'MT' | 'LT' | 'HH' | 'HH_OPEN';
+type DrumSampleKey =
+  | 'kick'
+  | 'snareR'
+  | 'snareL'
+  | 'ST'
+  | 'MT'
+  | 'LT'
+  | 'HH'
+  | 'HH_OPEN'
+  | 'RIDE'
+  | 'HHF';
 
 const KIT_URLS: Record<DrumKitId, Record<DrumSampleKey, string>> = {
   ludwig: {
@@ -20,6 +30,8 @@ const KIT_URLS: Record<DrumKitId, Record<DrumSampleKey, string>> = {
     LT: '/samples/ludwig/lt.wav',
     HH: '/samples/ludwig/hh.wav',
     HH_OPEN: '/samples/ludwig/hh-open.wav',
+    RIDE: '/samples/ludwig/ride.wav',
+    HHF: '/samples/ludwig/hhf.wav',
   },
   'black-pearl': {
     kick: '/samples/black-pearl/kick.wav',
@@ -30,6 +42,8 @@ const KIT_URLS: Record<DrumKitId, Record<DrumSampleKey, string>> = {
     LT: '/samples/black-pearl/lt.wav',
     HH: '/samples/black-pearl/hh.wav',
     HH_OPEN: '/samples/black-pearl/hh-open.wav',
+    RIDE: '/samples/black-pearl/ride.wav',
+    HHF: '/samples/black-pearl/hhf.wav',
   },
   'pearl-studio': {
     kick: '/samples/kick-01.wav',
@@ -40,6 +54,8 @@ const KIT_URLS: Record<DrumKitId, Record<DrumSampleKey, string>> = {
     LT: '/samples/tom-03.wav',
     HH: '/samples/hihat-closed.wav',
     HH_OPEN: '/samples/hihat-open.wav',
+    RIDE: '/samples/ride-01.wav',
+    HHF: '/samples/hhf.wav',
   },
 };
 
@@ -200,9 +216,10 @@ class DrumEngine {
   };
 
   private advanceStep() {
+    const step = this.pattern[this.currentStep];
+    const beats = step?.durationBeats ?? 1 / this.subdivision;
     const secondsPerBeat = 60.0 / this.bpm;
-    const secondsPerStep = secondsPerBeat / this.subdivision;
-    this.nextNoteTime += secondsPerStep;
+    this.nextNoteTime += secondsPerBeat * beats;
     this.currentStep = (this.currentStep + 1) % this.pattern.length;
   }
 
@@ -232,6 +249,16 @@ class DrumEngine {
     if ((this.bassDrumEnabled && isQuarterBeat) || step.bassDrum) {
       this.triggerBuffer(activeKit?.kick, time, 0.88);
     }
+
+    if (step.withHiHat) {
+      this.triggerBuffer(activeKit?.HH, time, 0.68);
+    }
+
+    if (step.hhFoot) {
+      this.triggerBuffer(activeKit?.HHF, time, 0.65);
+    }
+
+    if (step.rest) return;
 
     const drum: DrumPiece = step.drum ?? 'SD';
     const sampleKey: DrumSampleKey =

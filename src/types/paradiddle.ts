@@ -2,16 +2,20 @@ export type Hand = 'R' | 'L';
 
 export type Handedness = 'destro' | 'canhoto';
 
-export type DrumPiece = 'HH' | 'ST' | 'MT' | 'SD' | 'LT';
+export type DrumPiece = 'HH' | 'RIDE' | 'ST' | 'MT' | 'SD' | 'LT';
 
 export interface BeatStep {
   hand: Hand;
   drum?: DrumPiece;
+  rest?: boolean;
+  withHiHat?: boolean;
+  hhFoot?: boolean;
   openHat?: boolean;
   bassDrum?: boolean;
   cross?: boolean;
   accent?: boolean;
   ghost?: boolean;
+  durationBeats?: number;
 }
 
 export interface Exercise {
@@ -38,6 +42,9 @@ export interface RudimentSection {
   explanation?: string;
   showMediumTomLegend?: boolean;
   legendMode?: 'toms3' | 'toms4' | 'groove';
+  isFillExercise?: boolean;
+  fillIntroMode?: 'rock' | 'jazz' | 'shuffle';
+  bracketGroupSize?: number;
   accentColor: 'amber' | 'cyan' | 'violet' | 'emerald';
   exercises: Exercise[];
 }

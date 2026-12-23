@@ -387,12 +387,18 @@ export function App() {
               aria-label="Abrir Meu Perfil"
             >
               <div className="brand-icon-col">
-                <div className="brand-icon" aria-hidden="true">
-                  <img
-                    src="/icons/icon-192.png"
-                    alt="Universo Paradiddle"
-                    className="brand-logo-img"
-                  />
+                <div className="brand-icon brand-profile-avatar" aria-hidden="true">
+                  {profilePhoto ? (
+                    <img
+                      src={profilePhoto}
+                      alt={profileName}
+                      className="brand-logo-img"
+                    />
+                  ) : profileName.trim() && profileName !== 'Perfil' ? (
+                    profileInitials
+                  ) : (
+                    <User size={20} />
+                  )}
                 </div>
                 <span className="brand-profile-label">Perfil</span>
               </div>
@@ -614,6 +620,9 @@ export function App() {
             showDrumLegend={false}
             showMediumTomLegend={activeSection.showMediumTomLegend}
             legendMode={activeSection.legendMode}
+            isFillExercise={activeSection.isFillExercise}
+            fillIntroMode={activeSection.fillIntroMode}
+            bracketGroupSize={activeSection.bracketGroupSize}
             isPlaying={isPlaying}
             onTogglePlay={togglePlay}
           />
