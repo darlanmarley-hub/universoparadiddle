@@ -45,7 +45,7 @@ export interface RudimentSection {
   isFillExercise?: boolean;
   fillIntroMode?: 'rock' | 'jazz' | 'shuffle';
   bracketGroupSize?: number;
-  accentColor: 'amber' | 'cyan' | 'violet' | 'emerald';
+  accentColor: 'amber' | 'cyan' | 'violet' | 'emerald' | 'rose';
   exercises: Exercise[];
 }
 
@@ -53,6 +53,6 @@ export interface RudimentModule {
   id: string;
   title: string;
   shortTitle: string;
-  accentColor: 'amber' | 'cyan' | 'violet' | 'emerald';
+  accentColor: 'amber' | 'cyan' | 'violet' | 'emerald' | 'rose';
   sections: RudimentSection[];
 }

@@ -448,27 +448,124 @@ function StaffSystem({
           });
         }
         // 6+6+4 bracket for 16th-note double paradiddle (RLRLRR LRLRLL RLRL)
-        if (bSize === 6 && groupSize === 4 && groupStartXs.length === 4) {
-          const b1Left = groupStartXs[0] - 6;
-          const b1Right = groupStartXs[1] + 1 * noteStepX + 6;
-          const b2Left = groupStartXs[1] + 2 * noteStepX - 6;
-          const b2Right = groupStartXs[2] + 3 * noteStepX + 6;
-          return (
-            <>
+        if (bSize === 6 && groupSize === 4) {
+          if (groupStartXs.length === 4) {
+            const b1Left = groupStartXs[0] - 6;
+            const b1Right = groupStartXs[1] + 1 * noteStepX + 6;
+            const b2Left = groupStartXs[1] + 2 * noteStepX - 6;
+            const b2Right = groupStartXs[2] + 3 * noteStepX + 6;
+            return (
+              <>
+                <path
+                  d={`M ${b1Left} 128 L ${b1Left} 135 L ${b1Right} 135 L ${b1Right} 128`}
+                  fill="none"
+                  stroke="#334155"
+                  strokeWidth="1.4"
+                />
+                <path
+                  d={`M ${b2Left} 128 L ${b2Left} 135 L ${b2Right} 135 L ${b2Right} 128`}
+                  fill="none"
+                  stroke="#334155"
+                  strokeWidth="1.4"
+                />
+              </>
+            );
+          }
+          if (groupStartXs.length === 2) {
+            const isFirstRow = !showEndRepeat;
+            if (isFirstRow) {
+              const b1Left = groupStartXs[0] - 6;
+              const b1Right = groupStartXs[1] + 1 * noteStepX + 6;
+              const b2Left = groupStartXs[1] + 2 * noteStepX - 6;
+              const b2Right = groupStartXs[1] + 3 * noteStepX + 6;
+              return (
+                <>
+                  <path
+                    d={`M ${b1Left} 128 L ${b1Left} 135 L ${b1Right} 135 L ${b1Right} 128`}
+                    fill="none"
+                    stroke="#334155"
+                    strokeWidth="1.4"
+                  />
+                  <path
+                    d={`M ${b2Left} 128 L ${b2Left} 135 L ${b2Right} 135`}
+                    fill="none"
+                    stroke="#334155"
+                    strokeWidth="1.4"
+                  />
+                </>
+              );
+            }
+            const b2Left = groupStartXs[0] - 6;
+            const b2Right = groupStartXs[0] + 3 * noteStepX + 6;
+            return (
               <path
-                d={`M ${b1Left} 128 L ${b1Left} 135 L ${b1Right} 135 L ${b1Right} 128`}
+                d={`M ${b2Left} 135 L ${b2Right} 135 L ${b2Right} 128`}
                 fill="none"
                 stroke="#334155"
                 strokeWidth="1.4"
               />
+            );
+          }
+        }
+        // 4+4+4 bracket for triplet single paradiddle (RLRR LRLL RLRL)
+        if (bSize === 4 && groupSize === 3) {
+          if (groupStartXs.length === 4) {
+            const b1Left = groupStartXs[0] - 6;
+            const b1Right = groupStartXs[1] + 0 * noteStepX + 6;
+            const b2Left = groupStartXs[1] + 1 * noteStepX - 6;
+            const b2Right = groupStartXs[2] + 1 * noteStepX + 6;
+            return (
+              <>
+                <path
+                  d={`M ${b1Left} 128 L ${b1Left} 135 L ${b1Right} 135 L ${b1Right} 128`}
+                  fill="none"
+                  stroke="#334155"
+                  strokeWidth="1.4"
+                />
+                <path
+                  d={`M ${b2Left} 128 L ${b2Left} 135 L ${b2Right} 135 L ${b2Right} 128`}
+                  fill="none"
+                  stroke="#334155"
+                  strokeWidth="1.4"
+                />
+              </>
+            );
+          }
+          if (groupStartXs.length === 2) {
+            const isFirstRow = !showEndRepeat;
+            if (isFirstRow) {
+              const b1Left = groupStartXs[0] - 6;
+              const b1Right = groupStartXs[1] + 0 * noteStepX + 6;
+              const b2Left = groupStartXs[1] + 1 * noteStepX - 6;
+              const b2Right = groupStartXs[1] + 2 * noteStepX + 6;
+              return (
+                <>
+                  <path
+                    d={`M ${b1Left} 128 L ${b1Left} 135 L ${b1Right} 135 L ${b1Right} 128`}
+                    fill="none"
+                    stroke="#334155"
+                    strokeWidth="1.4"
+                  />
+                  <path
+                    d={`M ${b2Left} 128 L ${b2Left} 135 L ${b2Right} 135`}
+                    fill="none"
+                    stroke="#334155"
+                    strokeWidth="1.4"
+                  />
+                </>
+              );
+            }
+            const b2Left = groupStartXs[0] - 6;
+            const b2Right = groupStartXs[0] + 1 * noteStepX + 6;
+            return (
               <path
-                d={`M ${b2Left} 128 L ${b2Left} 135 L ${b2Right} 135 L ${b2Right} 128`}
+                d={`M ${b2Left} 135 L ${b2Right} 135 L ${b2Right} 128`}
                 fill="none"
                 stroke="#334155"
                 strokeWidth="1.4"
               />
-            </>
-          );
+            );
+          }
         }
         // Merged bracket across two triplet beams (e.g. 6-note double paradiddle)
         const brackets: { leftX: number; rightX: number }[] = [];

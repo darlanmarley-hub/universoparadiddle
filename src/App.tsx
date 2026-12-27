@@ -8,6 +8,7 @@ import {
   Crown,
   Info,
   Lightbulb,
+  LogOut,
   Menu,
   Minus,
   Pause,
@@ -21,9 +22,13 @@ import {
   User,
   X,
 } from 'lucide-react';
+import type { User as SupabaseUser } from '@supabase/supabase-js';
 import { DRUM_KITS, drumEngine, type DrumKitId } from './audio/drumEngine';
 import { DrumStaff } from './components/DrumStaff';
+import { LoginScreen } from './components/LoginScreen';
 import { MODULES } from './data/modules';
+import { sendWelcomeEmailOnce } from './lib/emailService';
+import { supabase } from './lib/supabase';
 import type { Handedness } from './types/paradiddle';
 
 const STORAGE_KEY_DONE = 'universo-paradiddle:completed';
@@ -34,6 +39,9 @@ const STORAGE_KEY_HIDE_INSTALL = 'universo-paradiddle:hide-install-callout';
 const APP_VERSION = '1.2.0';
 
 export function App() {
+  const [authUser, setAuthUser] = useState<SupabaseUser | null>(null);
+  const [authLoading, setAuthLoading] = useState<boolean>(true);
+  const [isPasswordRecovery, setIsPasswordRecovery] = useState<boolean>(false);
   const [activeModuleId, setActiveModuleId] = useState<string>(MODULES[0].id);
   const activeModule = useMemo(
     () => MODULES.find((m) => m.id === activeModuleId) ?? MODULES[0],
@@ -329,6 +337,62 @@ export function App() {
   useEffect(() => {
     return () => stopHold();
   }, []);
+
+  useEffect(() => {
+    let mounted = true;
+    void supabase.auth.getSession().then(({ data: { session } }) => {
+      if (!mounted) return;
+      setAuthUser(session?.user ?? null);
+      setAuthLoading(false);
+    });
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      setAuthUser(session?.user ?? null);
+      setAuthLoading(false);
+      if (event === 'PASSWORD_RECOVERY') {
+        setIsPasswordRecovery(true);
+      }
+      if (event === 'SIGNED_IN' && session?.user?.email) {
+        void sendWelcomeEmailOnce(session.user.id, session.user.email, 'welcome');
+      }
+    });
+
+    return () => {
+      mounted = false;
+      subscription.unsubscribe();
+    };
+  }, []);
+
+  const handleLogout = async () => {
+    drumEngine.stop();
+    setIsPlaying(false);
+    setProfileModalOpen(false);
+    await supabase.auth.signOut();
+    setAuthUser(null);
+  };
+
+  if (authLoading) {
+    return (
+      <div className="login-page">
+        <div className="login-loading-box">Carregando sessão...</div>
+      </div>
+    );
+  }
+
+  if (isPasswordRecovery) {
+    return (
+      <LoginScreen
+        initialMode="update-password"
+        onPasswordUpdated={() => setIsPasswordRecovery(false)}
+      />
+    );
+  }
+
+  if (!authUser) {
+    return <LoginScreen />;
+  }
 
   return (
     <div className="studio-layout">
@@ -976,6 +1040,10 @@ export function App() {
             {/* Important App Info & Actions */}
             <div className="app-info-box">
               <div className="app-info-row">
+                <span>Conta Supabase</span>
+                <strong>{authUser.email ?? authUser.id}</strong>
+              </div>
+              <div className="app-info-row">
                 <span>Versão do aplicativo</span>
                 <strong>v{APP_VERSION}</strong>
               </div>
@@ -993,6 +1061,14 @@ export function App() {
               >
                 <Sparkles size={15} />
                 Atualizar app
+              </button>
+              <button
+                type="button"
+                className="modal-btn danger-outline"
+                onClick={handleLogout}
+              >
+                <LogOut size={15} />
+                Sair da conta
               </button>
             </div>
           </div>

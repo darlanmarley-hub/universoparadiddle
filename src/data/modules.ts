@@ -8420,9 +8420,9 @@ export const MODULES: RudimentModule[] = [
   },
   {
     id: 'modulo-5-double-paradiddle-16',
-    title: 'Módulo 5: Concepções Avançadas (Double Paradiddle - 16 Notas)',
+    title: 'Módulo 5: Concepções Avançadas (Paradiddle Duplo - 16 Notas)',
     shortTitle: 'Módulo 5',
-    accentColor: 'amber',
+    accentColor: 'rose',
     sections: [
       {
         id: 'avancado-duplo-16-parte-1',
@@ -8434,7 +8434,7 @@ export const MODULES: RudimentModule[] = [
         explanation:
           'Paradiddles duplos em semicolcheias têm uma sensação diferente das tercinas. As últimas quatro semicolcheias do padrão são toques simples alternados (R L R L / D E D E), funcionando como retorno para reiniciar o compasso com a mão direita.',
         bracketGroupSize: 6,
-        accentColor: 'amber',
+        accentColor: 'rose',
         exercises: [
           {
             id: 's5-p1-ex1',
@@ -8709,7 +8709,7 @@ export const MODULES: RudimentModule[] = [
           'A Parte 2 distribui o paradiddle duplo em semicolcheias pelos quatro tambores (caixa, tom agudo, tom médio e surdo). Pratique devagar até dominar cada movimento antes de acelerar.',
         showMediumTomLegend: true,
         bracketGroupSize: 6,
-        accentColor: 'amber',
+        accentColor: 'rose',
         exercises: [
           {
             id: 's5-p2-ex1',
@@ -8984,7 +8984,7 @@ export const MODULES: RudimentModule[] = [
           'Os exercícios a seguir aplicam cruzamentos de baquetas (⊗) nos paradiddles duplos em semicolcheias. Foque na precisão dos movimentos antes de aumentar a velocidade.',
         showMediumTomLegend: true,
         bracketGroupSize: 6,
-        accentColor: 'amber',
+        accentColor: 'rose',
         exercises: [
           {
             id: 's5-p3-ex1',
@@ -9304,7 +9304,7 @@ export const MODULES: RudimentModule[] = [
         showMediumTomLegend: true,
         fillIntroMode: 'rock',
         bracketGroupSize: 6,
-        accentColor: 'amber',
+        accentColor: 'rose',
         exercises: [
           {
             id: 's5-p4-ex1',
