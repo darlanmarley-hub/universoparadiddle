@@ -340,15 +340,31 @@ export function App() {
 
   useEffect(() => {
     let mounted = true;
-    void supabase.auth.getSession().then(({ data: { session } }) => {
-      if (!mounted) return;
-      setAuthUser(session?.user ?? null);
-      setAuthLoading(false);
-    });
+    const fallbackTimer = window.setTimeout(() => {
+      if (mounted) {
+        setAuthLoading(false);
+      }
+    }, 2500);
+
+    void supabase.auth
+      .getSession()
+      .then(({ data: { session } }) => {
+        if (!mounted) return;
+        window.clearTimeout(fallbackTimer);
+        setAuthUser(session?.user ?? null);
+        setAuthLoading(false);
+      })
+      .catch(() => {
+        if (!mounted) return;
+        window.clearTimeout(fallbackTimer);
+        setAuthUser(null);
+        setAuthLoading(false);
+      });
 
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, session) => {
+      window.clearTimeout(fallbackTimer);
       setAuthUser(session?.user ?? null);
       setAuthLoading(false);
       if (event === 'PASSWORD_RECOVERY') {
@@ -361,6 +377,7 @@ export function App() {
 
     return () => {
       mounted = false;
+      window.clearTimeout(fallbackTimer);
       subscription.unsubscribe();
     };
   }, []);
