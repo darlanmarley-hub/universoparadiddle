@@ -275,6 +275,42 @@ class DrumEngine {
     const playbackRate =
       drum === 'SD' || drum === 'HH' ? 1.0 : step.hand === 'R' ? 1.0 : 1.018;
 
+    if (step.ornament === 'flam' || step.ornament === 'drag') {
+      const graceSampleKey: DrumSampleKey =
+        drum === 'SD'
+          ? step.hand === 'R'
+            ? 'snareL'
+            : 'snareR'
+          : sampleKey;
+      const graceRate =
+        drum === 'SD' || drum === 'HH' ? 1.0 : step.hand === 'R' ? 1.018 : 1.0;
+      const now = this.ctx.currentTime;
+      if (step.ornament === 'flam') {
+        this.triggerBuffer(
+          activeKit?.[graceSampleKey],
+          Math.max(now, time - 0.024),
+          Math.min(0.65, velocity * 0.48),
+          graceRate,
+          true
+        );
+      } else {
+        this.triggerBuffer(
+          activeKit?.[graceSampleKey],
+          Math.max(now, time - 0.048),
+          Math.min(0.55, velocity * 0.4),
+          graceRate,
+          true
+        );
+        this.triggerBuffer(
+          activeKit?.[graceSampleKey],
+          Math.max(now, time - 0.023),
+          Math.min(0.6, velocity * 0.44),
+          graceRate,
+          true
+        );
+      }
+    }
+
     this.triggerBuffer(
       activeKit?.[sampleKey],
       time,

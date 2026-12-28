@@ -10,6 +10,7 @@ interface DrumStaffProps {
   legendMode?: 'toms3' | 'toms4' | 'groove';
   isFillExercise?: boolean;
   fillIntroMode?: 'rock' | 'jazz' | 'shuffle';
+  timeSignature?: string;
   bracketGroupSize?: number;
   isPlaying?: boolean;
   onTogglePlay?: () => void;
@@ -58,6 +59,7 @@ interface StaffSystemProps {
   showDrumLegend: boolean;
   showMediumTomLegend: boolean;
   legendMode: 'toms3' | 'toms4' | 'groove';
+  timeSignature?: string;
   exerciseNumber?: number;
   bracketOffset?: number;
 }
@@ -80,6 +82,7 @@ function StaffSystem({
   showDrumLegend,
   showMediumTomLegend,
   legendMode,
+  timeSignature,
   exerciseNumber,
   bracketOffset,
 }: StaffSystemProps) {
@@ -168,9 +171,30 @@ function StaffSystem({
         <>
           <rect x={staffLeft + 12} y={56} width="3.5" height="24" fill="#0f172a" />
           <rect x={staffLeft + 19} y={56} width="3.5" height="24" fill="#0f172a" />
-          <text x={staffLeft + 36} y="77" className="sheet-time-sig">
-            C
-          </text>
+          {timeSignature && timeSignature.includes('/') ? (
+            <>
+              <text
+                x={staffLeft + 43}
+                y="65"
+                textAnchor="middle"
+                style={{ fontSize: '21px', fontWeight: 800, fill: '#0f172a', fontFamily: 'Georgia, serif' }}
+              >
+                {timeSignature.split('/')[0]}
+              </text>
+              <text
+                x={staffLeft + 43}
+                y="87"
+                textAnchor="middle"
+                style={{ fontSize: '21px', fontWeight: 800, fill: '#0f172a', fontFamily: 'Georgia, serif' }}
+              >
+                {timeSignature.split('/')[1]}
+              </text>
+            </>
+          ) : (
+            <text x={staffLeft + 36} y="77" className="sheet-time-sig">
+              C
+            </text>
+          )}
           <rect x={staffLeft + 62} y={44} width="3.5" height="48" fill="#0f172a" />
           <line
             x1={staffLeft + 68.5}
@@ -299,6 +323,72 @@ function StaffSystem({
                 strokeWidth="1.5"
                 strokeLinejoin="round"
               />
+            )}
+
+            {/* Grace Note Ornament (Flam / Drag) */}
+            {step.ornament === 'flam' && (
+              <g>
+                <ellipse
+                  cx={x - 10.5}
+                  cy={y + 2.5}
+                  rx={3.4}
+                  ry={2.4}
+                  transform={`rotate(-18 ${x - 10.5} ${y + 2.5})`}
+                  fill={color}
+                />
+                <line
+                  x1={x - 7.5}
+                  y1={y + 2}
+                  x2={x - 7.5}
+                  y2={y - 11}
+                  stroke={color}
+                  strokeWidth="1.15"
+                />
+                <line
+                  x1={x - 10.5}
+                  y1={y - 6}
+                  x2={x - 4.5}
+                  y2={y - 9.5}
+                  stroke={color}
+                  strokeWidth="1.15"
+                />
+                <path
+                  d={`M ${x - 10.5} ${y + 5.5} Q ${x - 5.5} ${y + 9} ${x - 2} ${y + 5}`}
+                  fill="none"
+                  stroke={color}
+                  strokeWidth="1.05"
+                />
+              </g>
+            )}
+            {step.ornament === 'drag' && (
+              <g>
+                <ellipse
+                  cx={x - 15.5}
+                  cy={y + 2.5}
+                  rx={3.0}
+                  ry={2.1}
+                  transform={`rotate(-18 ${x - 15.5} ${y + 2.5})`}
+                  fill={color}
+                />
+                <ellipse
+                  cx={x - 9.5}
+                  cy={y + 2.5}
+                  rx={3.0}
+                  ry={2.1}
+                  transform={`rotate(-18 ${x - 9.5} ${y + 2.5})`}
+                  fill={color}
+                />
+                <line x1={x - 12.8} y1={y + 2} x2={x - 12.8} y2={y - 10} stroke={color} strokeWidth="1.05" />
+                <line x1={x - 6.8} y1={y + 2} x2={x - 6.8} y2={y - 10} stroke={color} strokeWidth="1.05" />
+                <line x1={x - 12.8} y1={y - 10} x2={x - 6.8} y2={y - 10} stroke={color} strokeWidth="2.0" />
+                <line x1={x - 12.8} y1={y - 7} x2={x - 6.8} y2={y - 7} stroke={color} strokeWidth="2.0" />
+                <path
+                  d={`M ${x - 15} ${y + 5.5} Q ${x - 8} ${y + 9.5} ${x - 2} ${y + 5}`}
+                  fill="none"
+                  stroke={color}
+                  strokeWidth="1.05"
+                />
+              </g>
             )}
 
             {/* Upper Voice Stem */}
@@ -1213,6 +1303,7 @@ export function DrumStaff({
   legendMode = 'toms3',
   isFillExercise = false,
   fillIntroMode,
+  timeSignature,
   bracketGroupSize,
   isPlaying = false,
   onTogglePlay,
@@ -1223,18 +1314,29 @@ export function DrumStaff({
     Boolean(effectiveFillMode) &&
     bracketGroupSize === 8 &&
     (pattern.length === 48 || pattern.length === 36);
-  const isDoubleParadiddle = !effectiveFillMode && pattern.length === 12;
+  const isFiveEight = !effectiveFillMode && pattern.length === 10;
+  const isSevenEight = !effectiveFillMode && pattern.length === 14;
+  const isSixEight = !effectiveFillMode && pattern.length === 12 && timeSignature === '6/8';
+  const isDoubleParadiddle = !effectiveFillMode && pattern.length === 12 && !isSixEight;
   const isDoubleFill =
     !isTwoBarTripleFill &&
     Boolean(effectiveFillMode) &&
     (pattern.length === 48 || pattern.length === 30);
   const indexedSteps = pattern.map((step, idx) => ({ step, globalIndex: idx }));
-  const firstHalf = isDoubleParadiddle
+  const firstHalf = isDoubleParadiddle || isSixEight
     ? indexedSteps.slice(0, 6)
-    : indexedSteps.slice(0, 8);
-  const secondHalf = isDoubleParadiddle
+    : isFiveEight
+      ? indexedSteps.slice(0, 6)
+      : isSevenEight
+        ? indexedSteps.slice(0, 8)
+        : indexedSteps.slice(0, 8);
+  const secondHalf = isDoubleParadiddle || isSixEight
     ? indexedSteps.slice(6, 12)
-    : indexedSteps.slice(8, 16);
+    : isFiveEight
+      ? indexedSteps.slice(6, 10)
+      : isSevenEight
+        ? indexedSteps.slice(8, 14)
+        : indexedSteps.slice(8, 16);
   const fillSteps = effectiveFillMode
     ? indexedSteps.slice(isTwoBarTripleFill ? -24 : isDoubleFill ? -12 : -16)
     : [];
@@ -1597,7 +1699,7 @@ export function DrumStaff({
         </>
       ) : (
         <>
-          {/* Desktop: 1 wide measure (16 notes or 12 notes for Double Paradiddle) */}
+          {/* Desktop: 1 wide measure (16 notes, 12 notes, 10 notes 5/8, or 14 notes 7/8) */}
           <svg
             viewBox="0 2 806 146"
             className="sheet-svg sheet-desktop"
@@ -1609,13 +1711,19 @@ export function DrumStaff({
               staffLeft={48}
               staffRight={796}
               groupStartXs={
-                isDoubleParadiddle ? [154, 312, 476, 634] : [142, 304, 466, 628]
+                isFiveEight
+                  ? [144, 268, 392, 516, 640]
+                  : isSevenEight
+                    ? [136, 228, 320, 412, 504, 596, 688]
+                    : isDoubleParadiddle || isSixEight
+                      ? [154, 312, 476, 634]
+                      : [142, 304, 466, 628]
               }
-              groupSize={isDoubleParadiddle ? 3 : 4}
-              bracketGroupSize={bracketGroupSize ?? (isDoubleParadiddle ? 6 : 4)}
+              groupSize={isFiveEight || isSevenEight ? 2 : isDoubleParadiddle || isSixEight ? 3 : 4}
+              bracketGroupSize={bracketGroupSize ?? (isDoubleParadiddle || isSixEight ? 6 : 4)}
               singleBeam={isDoubleParadiddle}
               showTripletNumber={isDoubleParadiddle}
-              noteStepX={isDoubleParadiddle ? 44 : 34}
+              noteStepX={isFiveEight ? 36 : isSevenEight ? 28 : isDoubleParadiddle || isSixEight ? 44 : 34}
               steps={indexedSteps}
               currentStep={currentStep}
               handedness={handedness}
@@ -1624,11 +1732,12 @@ export function DrumStaff({
               showDrumLegend={showDrumLegend}
               showMediumTomLegend={showMediumTomLegend}
               legendMode={legendMode}
+              timeSignature={timeSignature}
               exerciseNumber={exerciseNumber}
             />
           </svg>
 
-          {/* Mobile: 2 large systems (8 notes or 6 notes per line) */}
+          {/* Mobile: 2 large systems */}
           <svg
             viewBox="-8 2 466 288"
             className="sheet-svg sheet-mobile"
@@ -1639,12 +1748,20 @@ export function DrumStaff({
               yOffset={0}
               staffLeft={42}
               staffRight={446}
-              groupStartXs={isDoubleParadiddle ? [146, 302] : [136, 294]}
-              groupSize={isDoubleParadiddle ? 3 : 4}
-              bracketGroupSize={bracketGroupSize ?? (isDoubleParadiddle ? 6 : 4)}
+              groupStartXs={
+                isFiveEight
+                  ? [138, 240, 342]
+                  : isSevenEight
+                    ? [132, 208, 284, 360]
+                    : isDoubleParadiddle || isSixEight
+                      ? [146, 302]
+                      : [136, 294]
+              }
+              groupSize={isFiveEight || isSevenEight ? 2 : isDoubleParadiddle || isSixEight ? 3 : 4}
+              bracketGroupSize={bracketGroupSize ?? (isDoubleParadiddle || isSixEight ? 6 : 4)}
               singleBeam={isDoubleParadiddle}
               showTripletNumber={isDoubleParadiddle}
-              noteStepX={isDoubleParadiddle ? 44 : 34}
+              noteStepX={isFiveEight ? 34 : isSevenEight ? 28 : isDoubleParadiddle || isSixEight ? 44 : 34}
               steps={firstHalf}
               currentStep={currentStep}
               handedness={handedness}
@@ -1653,6 +1770,7 @@ export function DrumStaff({
               showDrumLegend={showDrumLegend}
               showMediumTomLegend={showMediumTomLegend}
               legendMode={legendMode}
+              timeSignature={timeSignature}
               exerciseNumber={exerciseNumber}
             />
 
@@ -1660,12 +1778,20 @@ export function DrumStaff({
               yOffset={142}
               staffLeft={42}
               staffRight={446}
-              groupStartXs={isDoubleParadiddle ? [96, 268] : [84, 260]}
-              groupSize={isDoubleParadiddle ? 3 : 4}
-              bracketGroupSize={bracketGroupSize ?? (isDoubleParadiddle ? 6 : 4)}
+              groupStartXs={
+                isFiveEight
+                  ? [116, 260]
+                  : isSevenEight
+                    ? [92, 204, 316]
+                    : isDoubleParadiddle || isSixEight
+                      ? [96, 268]
+                      : [84, 260]
+              }
+              groupSize={isFiveEight || isSevenEight ? 2 : isDoubleParadiddle || isSixEight ? 3 : 4}
+              bracketGroupSize={bracketGroupSize ?? (isDoubleParadiddle || isSixEight ? 6 : 4)}
               singleBeam={isDoubleParadiddle}
               showTripletNumber={isDoubleParadiddle}
-              noteStepX={isDoubleParadiddle ? 44 : 34}
+              noteStepX={isFiveEight ? 36 : isSevenEight ? 30 : isDoubleParadiddle || isSixEight ? 44 : 34}
               steps={secondHalf}
               currentStep={currentStep}
               handedness={handedness}

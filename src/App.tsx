@@ -795,6 +795,7 @@ export function App() {
             legendMode={activeSection.legendMode}
             isFillExercise={activeSection.isFillExercise}
             fillIntroMode={activeSection.fillIntroMode}
+            timeSignature={activeSection.timeSignature}
             bracketGroupSize={activeSection.bracketGroupSize}
             isPlaying={isPlaying}
             onTogglePlay={togglePlay}

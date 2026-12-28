@@ -799,6 +799,30 @@ button {
   background: #38bdf8;
 }
 
+.module-dot.lime {
+  background: #84cc16;
+}
+
+.module-dot.fuchsia {
+  background: #d946ef;
+}
+
+.module-dot.yellow {
+  background: #eab308;
+}
+
+.module-dot.red {
+  background: #ef4444;
+}
+
+.module-dot.blue {
+  background: #3b82f6;
+}
+
+.module-dot.sky {
+  background: #38bdf8;
+}
+
 .module-header-left {
   display: flex;
   align-items: center;

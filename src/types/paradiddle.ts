@@ -15,6 +15,7 @@ export interface BeatStep {
   cross?: boolean;
   accent?: boolean;
   ghost?: boolean;
+  ornament?: 'flam' | 'drag';
   durationBeats?: number;
 }
 
@@ -44,8 +45,9 @@ export interface RudimentSection {
   legendMode?: 'toms3' | 'toms4' | 'groove';
   isFillExercise?: boolean;
   fillIntroMode?: 'rock' | 'jazz' | 'shuffle';
+  timeSignature?: string;
   bracketGroupSize?: number;
-  accentColor: 'amber' | 'cyan' | 'violet' | 'emerald' | 'rose' | 'indigo' | 'orange' | 'teal' | 'pink' | 'sky';
+  accentColor: 'amber' | 'cyan' | 'violet' | 'emerald' | 'rose' | 'indigo' | 'orange' | 'teal' | 'pink' | 'sky' | 'lime' | 'fuchsia' | 'yellow' | 'red' | 'blue';
   exercises: Exercise[];
 }
 
@@ -53,6 +55,6 @@ export interface RudimentModule {
   id: string;
   title: string;
   shortTitle: string;
-  accentColor: 'amber' | 'cyan' | 'violet' | 'emerald' | 'rose' | 'indigo' | 'orange' | 'teal' | 'pink' | 'sky';
+  accentColor: 'amber' | 'cyan' | 'violet' | 'emerald' | 'rose' | 'indigo' | 'orange' | 'teal' | 'pink' | 'sky' | 'lime' | 'fuchsia' | 'yellow' | 'red' | 'blue';
   sections: RudimentSection[];
 }
