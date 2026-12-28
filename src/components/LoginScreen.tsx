@@ -15,6 +15,7 @@ import { supabase } from '../lib/supabase';
 
 interface LoginScreenProps {
   initialMode?: 'login' | 'validate' | 'recover' | 'update-password';
+  accessNotice?: string | null;
   onPasswordUpdated?: () => void;
 }
 
@@ -46,6 +47,7 @@ function translateAuthError(message: string): string {
 
 export function LoginScreen({
   initialMode = 'login',
+  accessNotice = null,
   onPasswordUpdated,
 }: LoginScreenProps) {
   const [mode, setMode] = useState<'login' | 'validate' | 'recover' | 'update-password'>(
@@ -104,7 +106,33 @@ export function LoginScreen({
     setErrorMsg(null);
     setSuccessMsg(null);
 
-    const { error } = await supabase.auth.signInWithOtp({
+    const { data, error } = await supabase.functions.invoke('validate-access', {
+      body: {
+        email,
+        mode: 'welcome',
+        redirectTo: window.location.origin,
+        lang: 'pt',
+      },
+    });
+
+    if (!error && data?.ok) {
+      setLoading(false);
+      setSuccessMsg(
+        `Link de validação enviado para "${email}"! Verifique sua caixa de entrada ou spam para criar sua senha e entrar.`
+      );
+      return;
+    }
+
+    // If validate-access returned an explicit business error (not found / refunded / expired), show it
+    const fnErrorMsg = (data as { error?: string } | null)?.error;
+    if (fnErrorMsg) {
+      setLoading(false);
+      setErrorMsg(fnErrorMsg);
+      return;
+    }
+
+    // Fallback to Supabase OTP if validate-access Edge Function is not deployed yet
+    const { error: otpError } = await supabase.auth.signInWithOtp({
       email,
       options: {
         shouldCreateUser: true,
@@ -113,8 +141,8 @@ export function LoginScreen({
     });
 
     setLoading(false);
-    if (error) {
-      setErrorMsg(translateAuthError(error.message));
+    if (otpError) {
+      setErrorMsg(translateAuthError(otpError.message));
       return;
     }
 
@@ -160,6 +188,30 @@ export function LoginScreen({
     setLoading(true);
     setErrorMsg(null);
     setSuccessMsg(null);
+
+    const { data, error: fnErr } = await supabase.functions.invoke('validate-access', {
+      body: {
+        email,
+        mode: 'recovery',
+        redirectTo: window.location.origin,
+        lang: 'pt',
+      },
+    });
+
+    if (!fnErr && data?.ok) {
+      setLoading(false);
+      setSuccessMsg(
+        `Instruções de recuperação enviadas para "${email}". Verifique sua caixa de entrada ou spam.`
+      );
+      return;
+    }
+
+    const fnErrorMsg = (data as { error?: string } | null)?.error;
+    if (fnErrorMsg) {
+      setLoading(false);
+      setErrorMsg(fnErrorMsg);
+      return;
+    }
 
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
       redirectTo: window.location.origin,
@@ -274,6 +326,13 @@ export function LoginScreen({
                   </div>
                 )}
 
+                {successMsg && (
+                  <div className="login-alert login-alert-success" role="status">
+                    <CheckCircle2 size={16} />
+                    <span>{successMsg}</span>
+                  </div>
+                )}
+
                 <div className="login-field">
                   <input
                     id="purchase-email"
@@ -316,6 +375,13 @@ export function LoginScreen({
                 {errorMsg && (
                   <div className="login-alert login-alert-error" role="alert">
                     {errorMsg}
+                  </div>
+                )}
+
+                {successMsg && (
+                  <div className="login-alert login-alert-success" role="status">
+                    <CheckCircle2 size={16} />
+                    <span>{successMsg}</span>
                   </div>
                 )}
 
@@ -374,9 +440,9 @@ export function LoginScreen({
             )
           ) : mode === 'login' ? (
             <form className="login-form" onSubmit={handleLoginSubmit} noValidate>
-              {errorMsg && (
+              {(errorMsg || accessNotice) && (
                 <div className="login-alert login-alert-error" role="alert">
-                  {errorMsg}
+                  {errorMsg || accessNotice}
                 </div>
               )}
 

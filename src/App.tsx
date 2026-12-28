@@ -29,6 +29,15 @@ import { LoginScreen } from './components/LoginScreen';
 import { MODULES } from './data/modules';
 import { sendWelcomeEmailOnce } from './lib/emailService';
 import { supabase } from './lib/supabase';
+import {
+  claimSingleActiveSession,
+  fetchCloudState,
+  isCurrentSessionStillActive,
+  mergeLocalProgressIntoCloud,
+  setCloudProgressItem,
+  upsertCloudProfile,
+  type CloudSubscription,
+} from './lib/supabaseSync';
 import type { Handedness } from './types/paradiddle';
 
 const STORAGE_KEY_DONE = 'universo-paradiddle:completed';
@@ -42,6 +51,8 @@ export function App() {
   const [authUser, setAuthUser] = useState<SupabaseUser | null>(null);
   const [authLoading, setAuthLoading] = useState<boolean>(true);
   const [isPasswordRecovery, setIsPasswordRecovery] = useState<boolean>(false);
+  const [subscription, setSubscription] = useState<CloudSubscription | null>(null);
+  const [accessNotice, setAccessNotice] = useState<string | null>(null);
   const [activeModuleId, setActiveModuleId] = useState<string>(MODULES[0].id);
   const activeModule = useMemo(
     () => MODULES.find((m) => m.id === activeModuleId) ?? MODULES[0],
@@ -205,9 +216,12 @@ export function App() {
   }, [profileName]);
 
   const saveProfileName = () => {
-    const trimmed = draftName.trim();
-    setProfileName(trimmed || 'Perfil');
+    const trimmed = draftName.trim() || 'Perfil';
+    setProfileName(trimmed);
     setEditingProfile(false);
+    if (authUser) {
+      void upsertCloudProfile(authUser.id, { display_name: trimmed });
+    }
   };
 
   useEffect(() => {
@@ -295,11 +309,16 @@ export function App() {
   };
 
   const toggleCompleted = (exerciseId: string) => {
-    setCompletedIds((prev) =>
-      prev.includes(exerciseId)
+    setCompletedIds((prev) => {
+      const exists = prev.includes(exerciseId);
+      const next = exists
         ? prev.filter((id) => id !== exerciseId)
-        : [...prev, exerciseId]
-    );
+        : [...prev, exerciseId];
+      if (authUser) {
+        void setCloudProgressItem(authUser.id, exerciseId, !exists);
+      }
+      return next;
+    });
   };
 
   const minBpm = activeExercise.bpmMin ?? 40;
@@ -339,6 +358,86 @@ export function App() {
   }, []);
 
   useEffect(() => {
+    if (!authUser) {
+      setSubscription(null);
+      return;
+    }
+    let active = true;
+
+    const syncCloud = async () => {
+      const cloud = await fetchCloudState(authUser.id);
+      if (!active || !cloud) return;
+
+      if (cloud.subscription) {
+        const sub = cloud.subscription;
+        const isExpired =
+          sub.plano_id === 'anual' &&
+          sub.data_final !== null &&
+          new Date(sub.data_final).getTime() < Date.now();
+
+        if (sub.status !== 'ativo' || isExpired) {
+          const reason =
+            sub.status === 'reembolsado'
+              ? 'Este acesso foi reembolsado e está inativo.'
+              : 'Sua assinatura expirou ou foi cancelada.';
+          setAccessNotice(reason);
+          await supabase.auth.signOut();
+          if (active) {
+            setAuthUser(null);
+            setSubscription(null);
+          }
+          return;
+        }
+        setSubscription(sub);
+      }
+
+      if (cloud.profile?.display_name && cloud.profile.display_name !== 'Perfil') {
+        setProfileName(cloud.profile.display_name);
+      }
+      if (cloud.profile?.avatar_url) {
+        setProfilePhoto(cloud.profile.avatar_url);
+      }
+
+      const merged = Array.from(new Set([...completedIds, ...cloud.doneKeys]));
+      if (merged.length !== completedIds.length) {
+        setCompletedIds(merged);
+      }
+      const missingInCloud = completedIds.filter((id) => !cloud.doneKeys.includes(id));
+      if (missingInCloud.length > 0) {
+        void mergeLocalProgressIntoCloud(authUser.id, missingInCloud);
+      }
+    };
+
+    void syncCloud();
+
+    const checkSession = async () => {
+      const stillActive = await isCurrentSessionStillActive(authUser.id);
+      if (!active || stillActive) return;
+      setAccessNotice(
+        'Sua conta foi acessada em outro dispositivo. Faça login novamente.'
+      );
+      await supabase.auth.signOut();
+      if (active) {
+        setAuthUser(null);
+      }
+    };
+
+    const interval = window.setInterval(() => {
+      void checkSession();
+    }, 30000);
+    const onFocus = () => {
+      void checkSession();
+    };
+    window.addEventListener('focus', onFocus);
+
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+      window.removeEventListener('focus', onFocus);
+    };
+  }, [authUser]);
+
+  useEffect(() => {
     let mounted = true;
     const fallbackTimer = window.setTimeout(() => {
       if (mounted) {
@@ -362,7 +461,7 @@ export function App() {
       });
 
     const {
-      data: { subscription },
+      data: { subscription: authSub },
     } = supabase.auth.onAuthStateChange((event, session) => {
       window.clearTimeout(fallbackTimer);
       setAuthUser(session?.user ?? null);
@@ -370,15 +469,19 @@ export function App() {
       if (event === 'PASSWORD_RECOVERY') {
         setIsPasswordRecovery(true);
       }
-      if (event === 'SIGNED_IN' && session?.user?.email) {
-        void sendWelcomeEmailOnce(session.user.id, session.user.email, 'welcome');
+      if (event === 'SIGNED_IN' && session?.user) {
+        setAccessNotice(null);
+        void claimSingleActiveSession(session.user.id, true);
+        if (session.user.email) {
+          void sendWelcomeEmailOnce(session.user.id, session.user.email, 'welcome');
+        }
       }
     });
 
     return () => {
       mounted = false;
       window.clearTimeout(fallbackTimer);
-      subscription.unsubscribe();
+      authSub.unsubscribe();
     };
   }, []);
 
@@ -386,6 +489,7 @@ export function App() {
     drumEngine.stop();
     setIsPlaying(false);
     setProfileModalOpen(false);
+    setAccessNotice(null);
     await supabase.auth.signOut();
     setAuthUser(null);
   };
@@ -408,7 +512,7 @@ export function App() {
   }
 
   if (!authUser) {
-    return <LoginScreen />;
+    return <LoginScreen accessNotice={accessNotice} />;
   }
 
   return (
@@ -1048,9 +1152,17 @@ export function App() {
                 </span>
                 <span className="plan-status">Ativo</span>
               </div>
-              <div className="plan-title">Universo Pro</div>
+              <div className="plan-title">
+                {subscription?.plano_id === 'vitalicio'
+                  ? 'Acesso Vitalício'
+                  : subscription?.plano_id === 'anual'
+                    ? 'Assinatura Anual'
+                    : 'Universo Pro'}
+              </div>
               <p className="plan-desc">
-                Acesso completo a todos os módulos, partituras interativas e kits acústicos reais.
+                {subscription?.plano_id === 'anual' && subscription.data_final
+                  ? `Acesso completo válido até ${new Date(subscription.data_final).toLocaleDateString('pt-BR')}.`
+                  : 'Acesso completo a todos os módulos, partituras interativas e kits acústicos reais.'}
               </p>
             </div>
 

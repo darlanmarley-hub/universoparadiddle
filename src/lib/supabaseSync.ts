@@ -1,0 +1,176 @@
+import { supabase } from './supabase';
+
+export interface CloudProfile {
+  display_name: string;
+  avatar_url: string | null;
+  language?: 'pt' | 'en' | 'es' | 'it';
+}
+
+export interface CloudSubscription {
+  plano_id: 'anual' | 'vitalicio';
+  status: 'ativo' | 'reembolsado' | 'cancelado' | 'expirado';
+  data_final: string | null;
+}
+
+export interface CloudState {
+  profile: CloudProfile | null;
+  subscription: CloudSubscription | null;
+  doneKeys: string[];
+}
+
+export async function fetchCloudState(userId: string): Promise<CloudState | null> {
+  try {
+    const [profileRes, progressRes, subRes] = await Promise.all([
+      supabase
+        .from('profiles')
+        .select('display_name, avatar_url, language')
+        .eq('id', userId)
+        .maybeSingle(),
+      supabase.from('user_progress').select('item_key').eq('user_id', userId),
+      supabase
+        .from('user_plans')
+        .select('plano_id, status, data_final')
+        .eq('user_id', userId)
+        .maybeSingle(),
+    ]);
+
+    if (profileRes.error && progressRes.error && subRes.error) {
+      return null;
+    }
+
+    return {
+      profile: profileRes.data
+        ? {
+            display_name: (profileRes.data.display_name as string) ?? 'Perfil',
+            avatar_url: (profileRes.data.avatar_url as string | null) ?? null,
+            language: (profileRes.data.language as 'pt' | 'en' | 'es' | 'it') || 'pt',
+          }
+        : null,
+      subscription: subRes.data
+        ? {
+            plano_id: subRes.data.plano_id as 'anual' | 'vitalicio',
+            status: subRes.data.status as 'ativo' | 'reembolsado' | 'cancelado' | 'expirado',
+            data_final: (subRes.data.data_final as string | null) ?? null,
+          }
+        : null,
+      doneKeys: (progressRes.data ?? []).map((r) => r.item_key as string),
+    };
+  } catch {
+    return null;
+  }
+}
+
+const SESSION_TAG_KEY = 'universo-paradiddle:session-tag';
+
+export function getOrCreateLocalSessionTag(forceNew = false): string {
+  if (typeof window === 'undefined') return 'server';
+  if (!forceNew) {
+    const existing = localStorage.getItem(SESSION_TAG_KEY);
+    if (existing) return existing;
+  }
+  const ua = navigator.userAgent || '';
+  const device = /Android|iPhone|iPad|Mobile/i.test(ua) ? 'Dispositivo' : 'Computador';
+  const rand =
+    typeof crypto !== 'undefined' && crypto.randomUUID
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+  const tag = `${device}:${rand}`;
+  localStorage.setItem(SESSION_TAG_KEY, tag);
+  return tag;
+}
+
+export async function claimSingleActiveSession(
+  userId: string,
+  forceNew = false
+): Promise<string> {
+  const tag = getOrCreateLocalSessionTag(forceNew);
+  try {
+    await supabase.from('user_sessions').delete().eq('user_id', userId);
+    await supabase.from('user_sessions').insert({
+      user_id: userId,
+      device_label: tag,
+      last_seen_at: new Date().toISOString(),
+    });
+  } catch {
+    // Non-blocking if tables are not created yet
+  }
+  return tag;
+}
+
+export async function isCurrentSessionStillActive(userId: string): Promise<boolean> {
+  try {
+    const localTag = localStorage.getItem(SESSION_TAG_KEY);
+    if (!localTag) return true;
+
+    const { data, error } = await supabase
+      .from('user_sessions')
+      .select('device_label')
+      .eq('user_id', userId)
+      .order('last_seen_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (error || !data) return true;
+    return data.device_label === localTag;
+  } catch {
+    return true;
+  }
+}
+
+export async function upsertCloudProfile(
+  userId: string,
+  patch: Partial<CloudProfile>
+): Promise<void> {
+  try {
+    await supabase.from('profiles').upsert(
+      {
+        id: userId,
+        ...patch,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: 'id' }
+    );
+  } catch {
+    // Non-blocking
+  }
+}
+
+export async function setCloudProgressItem(
+  userId: string,
+  itemKey: string,
+  completed: boolean
+): Promise<void> {
+  try {
+    if (completed) {
+      await supabase
+        .from('user_progress')
+        .upsert(
+          { user_id: userId, item_key: itemKey },
+          { onConflict: 'user_id,item_key' }
+        );
+    } else {
+      await supabase
+        .from('user_progress')
+        .delete()
+        .eq('user_id', userId)
+        .eq('item_key', itemKey);
+    }
+  } catch {
+    // Non-blocking
+  }
+}
+
+export async function mergeLocalProgressIntoCloud(
+  userId: string,
+  localDone: string[]
+): Promise<void> {
+  if (localDone.length === 0) return;
+  try {
+    await supabase.from('user_progress').upsert(
+      localDone.map((item_key) => ({ user_id: userId, item_key })),
+      { onConflict: 'user_id,item_key' }
+    );
+  } catch {
+    // Non-blocking
+  }
+}
