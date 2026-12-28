@@ -27,7 +27,6 @@ import { DRUM_KITS, drumEngine, type DrumKitId } from './audio/drumEngine';
 import { DrumStaff } from './components/DrumStaff';
 import { LoginScreen } from './components/LoginScreen';
 import { MODULES } from './data/modules';
-import { sendWelcomeEmailOnce } from './lib/emailService';
 import { supabase } from './lib/supabase';
 import {
   claimSingleActiveSession,
@@ -472,9 +471,6 @@ export function App() {
       if (event === 'SIGNED_IN' && session?.user) {
         setAccessNotice(null);
         void claimSingleActiveSession(session.user.id, true);
-        if (session.user.email) {
-          void sendWelcomeEmailOnce(session.user.id, session.user.email, 'welcome');
-        }
       }
     });
 
