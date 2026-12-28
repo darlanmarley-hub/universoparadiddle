@@ -59,6 +59,7 @@ interface StaffSystemProps {
   showMediumTomLegend: boolean;
   legendMode: 'toms3' | 'toms4' | 'groove';
   exerciseNumber?: number;
+  bracketOffset?: number;
 }
 
 function StaffSystem({
@@ -80,6 +81,7 @@ function StaffSystem({
   showMediumTomLegend,
   legendMode,
   exerciseNumber,
+  bracketOffset,
 }: StaffSystemProps) {
   const beamTopY = 20;
   const beamSecondY = 27;
@@ -565,6 +567,97 @@ function StaffSystem({
                 strokeWidth="1.4"
               />
             );
+          }
+        }
+        // 8+8+8 bracket for 24-note triplet triple paradiddle (RLRLRLRR LRLRLRLL RLRLRLRL)
+        if (bSize === 8 && groupSize === 3) {
+          if (groupStartXs.length === 4) {
+            const isBar1 = !showEndRepeat;
+            if (isBar1) {
+              const b1Left = groupStartXs[0] - 6;
+              const b1Right = groupStartXs[2] + 1 * noteStepX + 6;
+              const b2Left = groupStartXs[2] + 2 * noteStepX - 6;
+              const b2Right = groupStartXs[3] + 2 * noteStepX + 6;
+              return (
+                <>
+                  <path
+                    d={`M ${b1Left} 128 L ${b1Left} 135 L ${b1Right} 135 L ${b1Right} 128`}
+                    fill="none"
+                    stroke="#334155"
+                    strokeWidth="1.4"
+                  />
+                  <path
+                    d={`M ${b2Left} 128 L ${b2Left} 135 L ${b2Right} 135`}
+                    fill="none"
+                    stroke="#334155"
+                    strokeWidth="1.4"
+                  />
+                </>
+              );
+            }
+            const b2Left = groupStartXs[0] - 6;
+            const b2Right = groupStartXs[1] + 0 * noteStepX + 6;
+            return (
+              <path
+                d={`M ${b2Left} 135 L ${b2Right} 135 L ${b2Right} 128`}
+                fill="none"
+                stroke="#334155"
+                strokeWidth="1.4"
+              />
+            );
+          }
+          if (groupStartXs.length === 2) {
+            const idxIn24 = (bracketOffset ?? steps[0]?.globalIndex ?? 0) % 24;
+            if (idxIn24 === 0) {
+              // notes 0..5 (first 6 of 8)
+              const b1Left = groupStartXs[0] - 6;
+              const b1Right = groupStartXs[1] + 2 * noteStepX + 6;
+              return (
+                <path
+                  d={`M ${b1Left} 128 L ${b1Left} 135 L ${b1Right} 135`}
+                  fill="none"
+                  stroke="#334155"
+                  strokeWidth="1.4"
+                />
+              );
+            }
+            if (idxIn24 === 6) {
+              // notes 6..7 close b1, notes 8..11 open b2
+              const b1Left = groupStartXs[0] - 6;
+              const b1Right = groupStartXs[0] + 1 * noteStepX + 6;
+              const b2Left = groupStartXs[0] + 2 * noteStepX - 6;
+              const b2Right = groupStartXs[1] + 2 * noteStepX + 6;
+              return (
+                <>
+                  <path
+                    d={`M ${b1Left} 135 L ${b1Right} 135 L ${b1Right} 128`}
+                    fill="none"
+                    stroke="#334155"
+                    strokeWidth="1.4"
+                  />
+                  <path
+                    d={`M ${b2Left} 128 L ${b2Left} 135 L ${b2Right} 135`}
+                    fill="none"
+                    stroke="#334155"
+                    strokeWidth="1.4"
+                  />
+                </>
+              );
+            }
+            if (idxIn24 === 12) {
+              // notes 12..15 close b2, notes 16..17 unbracketed
+              const b2Left = groupStartXs[0] - 6;
+              const b2Right = groupStartXs[1] + 0 * noteStepX + 6;
+              return (
+                <path
+                  d={`M ${b2Left} 135 L ${b2Right} 135 L ${b2Right} 128`}
+                  fill="none"
+                  stroke="#334155"
+                  strokeWidth="1.4"
+                />
+              );
+            }
+            return null;
           }
         }
         // Merged bracket across two triplet beams (e.g. 6-note double paradiddle)
@@ -1125,8 +1218,14 @@ export function DrumStaff({
   onTogglePlay,
 }: DrumStaffProps) {
   const effectiveFillMode = fillIntroMode ?? (isFillExercise ? 'rock' : undefined);
+  const isTwoBarTriple = !effectiveFillMode && pattern.length === 24;
+  const isTwoBarTripleFill =
+    Boolean(effectiveFillMode) &&
+    bracketGroupSize === 8 &&
+    (pattern.length === 48 || pattern.length === 36);
   const isDoubleParadiddle = !effectiveFillMode && pattern.length === 12;
   const isDoubleFill =
+    !isTwoBarTripleFill &&
     Boolean(effectiveFillMode) &&
     (pattern.length === 48 || pattern.length === 30);
   const indexedSteps = pattern.map((step, idx) => ({ step, globalIndex: idx }));
@@ -1137,7 +1236,7 @@ export function DrumStaff({
     ? indexedSteps.slice(6, 12)
     : indexedSteps.slice(8, 16);
   const fillSteps = effectiveFillMode
-    ? indexedSteps.slice(isDoubleFill ? -12 : -16)
+    ? indexedSteps.slice(isTwoBarTripleFill ? -24 : isDoubleFill ? -12 : -16)
     : [];
   const fillFirstHalf = isDoubleFill
     ? fillSteps.slice(0, 6)
@@ -1175,7 +1274,120 @@ export function DrumStaff({
           : undefined
       }
     >
-      {effectiveFillMode ? (
+      {isTwoBarTripleFill ? (
+        <>
+          {/* Desktop: Row 1 = Groove Intro, Row 2 = Fill Bar 1 (12), Row 3 = Fill Bar 2 (12) */}
+          <svg
+            viewBox="0 2 806 420"
+            className="sheet-svg sheet-desktop"
+            role="img"
+            aria-label={`Partitura do Exercício ${exerciseNumber}`}
+          >
+            {effectiveFillMode === 'jazz' ? (
+              <JazzGrooveIntro
+                yOffset={0}
+                startX={48}
+                currentStep={currentStep}
+                exerciseNumber={exerciseNumber}
+              />
+            ) : (
+              <ShuffleGrooveIntro
+                yOffset={0}
+                startX={48}
+                currentStep={currentStep}
+                exerciseNumber={exerciseNumber}
+              />
+            )}
+            <StaffSystem
+              yOffset={138}
+              staffLeft={48}
+              staffRight={792}
+              groupStartXs={[76, 256, 436, 616]}
+              groupSize={3}
+              bracketGroupSize={8}
+              singleBeam={true}
+              showTripletNumber={true}
+              noteStepX={46}
+              steps={fillSteps.slice(0, 12)}
+              currentStep={currentStep}
+              handedness={handedness}
+              showStartClef={false}
+              showEndRepeat={false}
+              showDrumLegend={false}
+              showMediumTomLegend={showMediumTomLegend}
+              legendMode={legendMode}
+            />
+            <StaffSystem
+              yOffset={276}
+              staffLeft={48}
+              staffRight={792}
+              groupStartXs={[76, 256, 436, 616]}
+              groupSize={3}
+              bracketGroupSize={8}
+              singleBeam={true}
+              showTripletNumber={true}
+              noteStepX={46}
+              steps={fillSteps.slice(12, 24)}
+              currentStep={currentStep}
+              handedness={handedness}
+              showStartClef={false}
+              showEndRepeat={true}
+              showDrumLegend={false}
+              showMediumTomLegend={showMediumTomLegend}
+              legendMode={legendMode}
+            />
+          </svg>
+
+          {/* Mobile: Row 1 = Groove Intro, Rows 2-5 = 4 x 6-note lines */}
+          <svg
+            viewBox="-8 2 466 696"
+            className="sheet-svg sheet-mobile"
+            role="img"
+            aria-label={`Partitura do Exercício ${exerciseNumber}`}
+          >
+            {effectiveFillMode === 'jazz' ? (
+              <JazzGrooveIntro
+                yOffset={0}
+                startX={28}
+                currentStep={currentStep}
+                exerciseNumber={exerciseNumber}
+                compact={true}
+              />
+            ) : (
+              <ShuffleGrooveIntro
+                yOffset={0}
+                startX={28}
+                currentStep={currentStep}
+                exerciseNumber={exerciseNumber}
+                compact={true}
+              />
+            )}
+            {[0, 6, 12, 18].map((offset, rowIdx) => (
+              <StaffSystem
+                key={offset}
+                yOffset={130 + rowIdx * 138}
+                staffLeft={42}
+                staffRight={446}
+                groupStartXs={[96, 268]}
+                groupSize={3}
+                bracketGroupSize={8}
+                singleBeam={true}
+                showTripletNumber={true}
+                noteStepX={44}
+                steps={fillSteps.slice(offset, offset + 6)}
+                currentStep={currentStep}
+                handedness={handedness}
+                showStartClef={false}
+                showEndRepeat={rowIdx === 3}
+                showDrumLegend={false}
+                showMediumTomLegend={showMediumTomLegend}
+                legendMode={legendMode}
+                bracketOffset={offset}
+              />
+            ))}
+          </svg>
+        </>
+      ) : effectiveFillMode ? (
         <>
           {/* Desktop: Bars 1-3 + Bar 4 (Fill) */}
           <svg
@@ -1299,6 +1511,88 @@ export function DrumStaff({
               showMediumTomLegend={showMediumTomLegend}
               legendMode={legendMode}
             />
+          </svg>
+        </>
+      ) : isTwoBarTriple ? (
+        <>
+          {/* Desktop: 2 stacked 12-note bars */}
+          <svg
+            viewBox="0 2 806 288"
+            className="sheet-svg sheet-desktop"
+            role="img"
+            aria-label={`Partitura do Exercício ${exerciseNumber}`}
+          >
+            <StaffSystem
+              yOffset={0}
+              staffLeft={48}
+              staffRight={792}
+              groupStartXs={[144, 308, 472, 636]}
+              groupSize={3}
+              bracketGroupSize={8}
+              singleBeam={true}
+              showTripletNumber={true}
+              noteStepX={44}
+              steps={indexedSteps.slice(0, 12)}
+              currentStep={currentStep}
+              handedness={handedness}
+              showStartClef={true}
+              showEndRepeat={false}
+              showDrumLegend={showDrumLegend}
+              showMediumTomLegend={showMediumTomLegend}
+              legendMode={legendMode}
+              exerciseNumber={exerciseNumber}
+            />
+            <StaffSystem
+              yOffset={142}
+              staffLeft={48}
+              staffRight={792}
+              groupStartXs={[76, 256, 436, 616]}
+              groupSize={3}
+              bracketGroupSize={8}
+              singleBeam={true}
+              showTripletNumber={true}
+              noteStepX={46}
+              steps={indexedSteps.slice(12, 24)}
+              currentStep={currentStep}
+              handedness={handedness}
+              showStartClef={false}
+              showEndRepeat={true}
+              showDrumLegend={showDrumLegend}
+              showMediumTomLegend={showMediumTomLegend}
+              legendMode={legendMode}
+            />
+          </svg>
+
+          {/* Mobile: 4 stacked 6-note lines */}
+          <svg
+            viewBox="-8 2 466 568"
+            className="sheet-svg sheet-mobile"
+            role="img"
+            aria-label={`Partitura do Exercício ${exerciseNumber}`}
+          >
+            {[0, 6, 12, 18].map((offset, rowIdx) => (
+              <StaffSystem
+                key={offset}
+                yOffset={rowIdx * 138}
+                staffLeft={42}
+                staffRight={446}
+                groupStartXs={rowIdx === 0 ? [146, 302] : [96, 268]}
+                groupSize={3}
+                bracketGroupSize={8}
+                singleBeam={true}
+                showTripletNumber={true}
+                noteStepX={44}
+                steps={indexedSteps.slice(offset, offset + 6)}
+                currentStep={currentStep}
+                handedness={handedness}
+                showStartClef={rowIdx === 0}
+                showEndRepeat={rowIdx === 3}
+                showDrumLegend={showDrumLegend}
+                showMediumTomLegend={showMediumTomLegend}
+                legendMode={legendMode}
+                exerciseNumber={rowIdx === 0 ? exerciseNumber : undefined}
+              />
+            ))}
           </svg>
         </>
       ) : (

@@ -779,6 +779,10 @@ button {
   background: #f43f5e;
 }
 
+.module-dot.indigo {
+  background: #6366f1;
+}
+
 .module-header-left {
   display: flex;
   align-items: center;
