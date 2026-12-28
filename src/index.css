@@ -783,6 +783,22 @@ button {
   background: #6366f1;
 }
 
+.module-dot.orange {
+  background: #fb923c;
+}
+
+.module-dot.teal {
+  background: #14b8a6;
+}
+
+.module-dot.pink {
+  background: #ec4899;
+}
+
+.module-dot.sky {
+  background: #38bdf8;
+}
+
 .module-header-left {
   display: flex;
   align-items: center;
