@@ -602,8 +602,8 @@ export function LoginScreen({
           ) : (
             <form className="login-form" onSubmit={handleUpdatePassword} noValidate>
               <div className="login-recover-head">
-                <h2>Definir nova senha</h2>
-                <p>Escolha uma nova senha com pelo menos 6 caracteres.</p>
+                <h2>Escolha sua senha</h2>
+                <p>Coloque aqui a sua senha com pelo menos 6 dígitos.</p>
               </div>
 
               {errorMsg && (
@@ -620,16 +620,14 @@ export function LoginScreen({
               )}
 
               <div className="login-field">
-                <label htmlFor="new-password" className="login-label">
-                  Nova senha
-                </label>
                 <div className="login-input-wrap">
                   <Lock size={16} className="login-input-icon" />
                   <input
                     id="new-password"
-                    type="password"
-                    className="login-input"
-                    placeholder="Mínimo 6 caracteres"
+                    type={showPassword ? 'text' : 'password'}
+                    className="login-input login-input-password"
+                    placeholder="Mínimo 6 dígitos"
+                    aria-label="Senha"
                     value={newPassword}
                     onChange={(e) => {
                       setNewPassword(e.target.value);
@@ -637,6 +635,14 @@ export function LoginScreen({
                     }}
                     disabled={loading}
                   />
+                  <button
+                    type="button"
+                    className="login-eye-btn"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
+                  >
+                    {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
                 </div>
               </div>
 
