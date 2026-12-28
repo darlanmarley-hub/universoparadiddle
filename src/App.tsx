@@ -199,14 +199,6 @@ export function App() {
     }
   };
 
-  const profileLevel = useMemo(() => {
-    const count = completedIds.length;
-    if (count >= 45) return 'Mestre do Paradiddle';
-    if (count >= 25) return 'Avançado';
-    if (count >= 10) return 'Intermediário';
-    return 'Iniciante';
-  }, [completedIds.length]);
-
   const profileInitials = useMemo(() => {
     const parts = profileName.trim().split(/\s+/).filter(Boolean);
     if (parts.length === 0) return 'UP';
@@ -1135,7 +1127,6 @@ export function App() {
                     </button>
                   </div>
                 )}
-                <span className="modal-level">{profileLevel}</span>
               </div>
             </div>
 
