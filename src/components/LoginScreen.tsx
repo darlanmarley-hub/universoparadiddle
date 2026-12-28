@@ -656,7 +656,7 @@ export function LoginScreen({
                 ) : (
                   <ShieldCheck size={17} />
                 )}
-                {loading ? 'SALVANDO...' : 'SALVAR NOVA SENHA'}
+                {loading ? 'SALVANDO...' : 'SALVAR SENHA'}
               </button>
             </form>
           )}
