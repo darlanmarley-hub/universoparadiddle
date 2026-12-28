@@ -259,6 +259,19 @@ function StaffSystem({
               stroke="#0f172a"
               strokeWidth="4.4"
             />
+            {!singleBeam &&
+              steps
+                .slice(gIdx * groupSize, (gIdx + 1) * groupSize)
+                .some((s) => s.step.durationBeats === 0.125) && (
+                <line
+                  x1={firstStemX - 0.6}
+                  y1={beamSecondY + 6.0}
+                  x2={lastStemX + 0.6}
+                  y2={beamSecondY + 6.0}
+                  stroke="#0f172a"
+                  strokeWidth="3.0"
+                />
+              )}
             {!singleBeam && (
               <line
                 x1={firstStemX - 0.6}
@@ -1317,7 +1330,8 @@ export function DrumStaff({
   const isFiveEight = !effectiveFillMode && pattern.length === 10;
   const isSevenEight = !effectiveFillMode && pattern.length === 14;
   const isSixEight = !effectiveFillMode && pattern.length === 12 && timeSignature === '6/8';
-  const isDoubleParadiddle = !effectiveFillMode && pattern.length === 12 && !isSixEight;
+  const isThreeFour = !effectiveFillMode && pattern.length === 12 && timeSignature === '3/4';
+  const isDoubleParadiddle = !effectiveFillMode && pattern.length === 12 && !isSixEight && !isThreeFour;
   const isDoubleFill =
     !isTwoBarTripleFill &&
     Boolean(effectiveFillMode) &&
@@ -1715,15 +1729,17 @@ export function DrumStaff({
                   ? [144, 268, 392, 516, 640]
                   : isSevenEight
                     ? [136, 228, 320, 412, 504, 596, 688]
-                    : isDoubleParadiddle || isSixEight
-                      ? [154, 312, 476, 634]
-                      : [142, 304, 466, 628]
+                    : isThreeFour
+                      ? [156, 362, 568]
+                      : isDoubleParadiddle || isSixEight
+                        ? [154, 312, 476, 634]
+                        : [142, 304, 466, 628]
               }
               groupSize={isFiveEight || isSevenEight ? 2 : isDoubleParadiddle || isSixEight ? 3 : 4}
               bracketGroupSize={bracketGroupSize ?? (isDoubleParadiddle || isSixEight ? 6 : 4)}
               singleBeam={isDoubleParadiddle}
               showTripletNumber={isDoubleParadiddle}
-              noteStepX={isFiveEight ? 36 : isSevenEight ? 28 : isDoubleParadiddle || isSixEight ? 44 : 34}
+              noteStepX={isFiveEight ? 36 : isSevenEight ? 28 : isThreeFour ? 38 : isDoubleParadiddle || isSixEight ? 44 : 34}
               steps={indexedSteps}
               currentStep={currentStep}
               handedness={handedness}
@@ -1783,9 +1799,11 @@ export function DrumStaff({
                   ? [116, 260]
                   : isSevenEight
                     ? [92, 204, 316]
-                    : isDoubleParadiddle || isSixEight
-                      ? [96, 268]
-                      : [84, 260]
+                    : isThreeFour
+                      ? [168]
+                      : isDoubleParadiddle || isSixEight
+                        ? [96, 268]
+                        : [84, 260]
               }
               groupSize={isFiveEight || isSevenEight ? 2 : isDoubleParadiddle || isSixEight ? 3 : 4}
               bracketGroupSize={bracketGroupSize ?? (isDoubleParadiddle || isSixEight ? 6 : 4)}

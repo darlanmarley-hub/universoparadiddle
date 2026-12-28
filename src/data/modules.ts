@@ -583,6 +583,131 @@ function buildOrnamentStickingBar(
   });
 }
 
+// =========================================================================
+// STICKINGS & HELPERS FOR MÓDULOS 16 - 20
+// =========================================================================
+
+// Paradiddle Duplo Invertido (12 notas)
+const DOUBLE_PD_INV_12: Hand[] = ['R', 'L', 'R', 'L', 'L', 'R', 'L', 'R', 'L', 'R', 'R', 'L'];
+// Paradiddle Duplo Reverso (12 notas)
+const DOUBLE_PD_REV_12: Hand[] = ['R', 'R', 'L', 'R', 'L', 'R', 'L', 'L', 'R', 'L', 'R', 'L'];
+// Paradiddle Triplo Invertido (16 notas)
+const TRIPLE_PD_INV_16: Hand[] = [
+  'R', 'L', 'R', 'L', 'R', 'L', 'L', 'R',
+  'L', 'R', 'L', 'R', 'L', 'R', 'R', 'L',
+];
+// Swiss Army Paradiddle (12 notas)
+const SWISS_PD_12: Hand[] = ['R', 'R', 'L', 'R', 'L', 'L', 'R', 'R', 'L', 'R', 'L', 'L'];
+// Eggbeater + Paradiddle (5 + 4 + 4 + 3 = 16 notas)
+const EGGBEATER_PD_16: Hand[] = [
+  'R', 'R', 'R', 'L', 'L',
+  'R', 'L', 'R', 'R',
+  'L', 'L', 'R', 'L',
+  'R', 'L', 'L',
+];
+// Cheese Paradiddle base (16 notas)
+const CHEESE_PD_16: Hand[] = [
+  'R', 'R', 'L', 'R',
+  'L', 'L', 'R', 'L',
+  'R', 'R', 'L', 'R',
+  'L', 'L', 'R', 'L',
+];
+
+function buildFootOstinatoBar(
+  sticking: Hand[],
+  drums: DrumPiece[],
+  hhFootIndices: number[],
+  kickIndices: number[] = []
+): BeatStep[] {
+  return sticking.map((hand, idx) => {
+    const drum = drums[idx] ?? 'SD';
+    return {
+      hand,
+      drum,
+      accent: drum !== 'SD',
+      hhFoot: hhFootIndices.includes(idx),
+      bassDrum: kickIndices.includes(idx),
+    };
+  });
+}
+
+function buildRideGrooveBar(
+  sticking: Hand[],
+  kickIndices: number[],
+  ghostIndices: number[],
+  hhFootIndices: number[] = []
+): BeatStep[] {
+  return sticking.map((hand, idx) => {
+    const isBackbeat = idx === 4 || idx === 12;
+    const isGhost = !isBackbeat && ghostIndices.includes(idx);
+    const isSnare = isBackbeat || isGhost;
+    return {
+      hand,
+      drum: isSnare ? 'SD' : 'RIDE',
+      accent: isBackbeat,
+      ghost: isGhost,
+      hhFoot: hhFootIndices.includes(idx),
+      bassDrum: kickIndices.includes(idx),
+    };
+  });
+}
+
+function buildPyramidBar(
+  sticking: Hand[],
+  drums: DrumPiece[],
+  durations: number[],
+  kickIndices: number[] = []
+): BeatStep[] {
+  return sticking.map((hand, idx) => {
+    const drum = drums[idx] ?? 'SD';
+    return {
+      hand,
+      drum,
+      accent: drum !== 'SD',
+      durationBeats: durations[idx] ?? 0.25,
+      bassDrum: kickIndices.includes(idx),
+    };
+  });
+}
+
+function buildFusaChopsBar(
+  sticking: Hand[],
+  drums: (DrumPiece | 'BD')[],
+  fusaGroups: number[],
+  accentIndices: number[] = []
+): BeatStep[] {
+  return sticking.map((hand, idx) => {
+    const piece = drums[idx] ?? 'SD';
+    const groupIdx = Math.floor(idx / 4);
+    const isFusa = fusaGroups.includes(groupIdx);
+    if (piece === 'BD') {
+      return {
+        hand,
+        rest: true,
+        bassDrum: true,
+        durationBeats: isFusa ? 0.125 : 0.25,
+      };
+    }
+    return {
+      hand,
+      drum: piece,
+      accent: accentIndices.includes(idx),
+      durationBeats: isFusa ? 0.125 : 0.25,
+    };
+  });
+}
+
+function buildFusaRockFillBar(
+  sticking: Hand[],
+  fillDrums: (DrumPiece | 'BD')[],
+  fusaGroups: number[],
+  accentIndices: number[] = []
+): BeatStep[] {
+  const rockBar = buildBasicRockBeatBar();
+  const bar4 = buildFusaChopsBar(sticking, fillDrums, fusaGroups, accentIndices);
+  return [...rockBar, ...rockBar, ...rockBar, ...bar4];
+}
+
 function buildBasicRockBeatBar(): BeatStep[] {
   // 16 sixteenth-note slots: 8th-note HH on even indices, SD accent on 4 & 12, BD on 0, 7, 8, 14
   return Array.from({ length: 16 }, (_, idx) => {
@@ -14414,6 +14539,2150 @@ export const MODULES: RudimentModule[] = [
               ['LT', 'SD', 'MT', 'MT', 'ST', 'SD', 'LT', 'LT', 'MT', 'SD', 'ST', 'ST', 'LT', 'MT', 'ST', 'SD'],
               { 0: 'drag', 4: 'flam', 8: 'drag', 12: 'flam' },
               [0, 4, 8, 12]
+            ),
+          },
+        ],
+      },
+    ],
+  },
+  // =========================================================================
+  // MÓDULO 16: DESLOCAMENTOS DO PARADIDDLE DUPLO E TRIPLO
+  // =========================================================================
+  {
+    id: 'modulo-16-deslocamentos-duplo-triplo',
+    title: 'Módulo 16: Deslocamentos do Paradiddle Duplo e Triplo',
+    shortTitle: 'Módulo 16',
+    accentColor: 'cyan',
+    sections: [
+      {
+        id: 'mod16-parte1',
+        shortTitle: 'Parte 1 (Duplo Inv.)',
+        title: 'Parte 1: Paradiddle Duplo Invertido',
+        subtitle: 'R L R L L R  L R L R R L — 12 Notas em Sextinas',
+        description:
+          'Deslocando o toque duplo para a 4ª e 5ª notas da célula de 6, o Paradiddle Duplo Invertido cria acentos surpreendentes na última nota de cada sextina.',
+        accentColor: 'cyan',
+        bracketGroupSize: 6,
+        legendMode: 'toms4',
+        showMediumTomLegend: true,
+        exercises: [
+          {
+            id: 'm16-p1-ex1',
+            title: 'Exercício 1',
+            description: 'Acento inicial no tom agudo em cada bloco de 6 notas.',
+            bpmDefault: 72,
+            subdivision: 3,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildStickingBar(DOUBLE_PD_INV_12, ['ST', 'SD', 'SD', 'SD', 'SD', 'SD', 'ST', 'SD', 'SD', 'SD', 'SD', 'SD']),
+          },
+          {
+            id: 'm16-p1-ex2',
+            title: 'Exercício 2',
+            description: 'Alternância entre tom agudo e surdo nas cabeças dos blocos.',
+            bpmDefault: 72,
+            subdivision: 3,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildStickingBar(DOUBLE_PD_INV_12, ['ST', 'SD', 'SD', 'SD', 'SD', 'SD', 'LT', 'SD', 'SD', 'SD', 'SD', 'SD']),
+          },
+          {
+            id: 'm16-p1-ex3',
+            title: 'Exercício 3',
+            description: 'Última nota de cada célula acentuada no tom médio e surdo.',
+            bpmDefault: 72,
+            subdivision: 3,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildStickingBar(DOUBLE_PD_INV_12, ['ST', 'SD', 'SD', 'SD', 'SD', 'MT', 'ST', 'SD', 'SD', 'SD', 'SD', 'LT']),
+          },
+          {
+            id: 'm16-p1-ex4',
+            title: 'Exercício 4',
+            description: 'Toques duplos internos (L L e R R) deslocados para o tom agudo e surdo.',
+            bpmDefault: 72,
+            subdivision: 3,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildStickingBar(DOUBLE_PD_INV_12, ['SD', 'SD', 'SD', 'ST', 'ST', 'SD', 'SD', 'SD', 'SD', 'LT', 'LT', 'SD']),
+          },
+          {
+            id: 'm16-p1-ex5',
+            title: 'Exercício 5',
+            description: 'Melodia nos três primeiros golpes (R L R) descendo pelos tambores.',
+            bpmDefault: 72,
+            subdivision: 3,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildStickingBar(DOUBLE_PD_INV_12, ['ST', 'MT', 'LT', 'SD', 'SD', 'SD', 'ST', 'MT', 'LT', 'SD', 'SD', 'SD']),
+          },
+          {
+            id: 'm16-p1-ex6',
+            title: 'Exercício 6',
+            description: 'Subida pelos tambores no 1º bloco e descida no 2º.',
+            bpmDefault: 72,
+            subdivision: 3,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildStickingBar(DOUBLE_PD_INV_12, ['LT', 'MT', 'ST', 'SD', 'SD', 'SD', 'ST', 'MT', 'LT', 'SD', 'SD', 'SD']),
+          },
+          {
+            id: 'm16-p1-ex7',
+            title: 'Exercício 7',
+            description: 'Cross-sticking no tempo 3 levando a mão esquerda ao surdo.',
+            bpmDefault: 72,
+            subdivision: 3,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildStickingBar(DOUBLE_PD_INV_12, ['ST', 'SD', 'SD', 'SD', 'SD', 'SD', 'LT', 'SD', 'MT', 'SD', 'SD', 'ST'], [6]),
+          },
+          {
+            id: 'm16-p1-ex8',
+            title: 'Exercício 8',
+            description: 'Bumbo apoiando os tempos 1 e 3 com resposta nos tambores.',
+            bpmDefault: 72,
+            subdivision: 3,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildStickingBar(DOUBLE_PD_INV_12, ['ST', 'SD', 'MT', 'SD', 'SD', 'LT', 'MT', 'SD', 'LT', 'SD', 'SD', 'ST'], undefined, [0, 6]),
+          },
+          {
+            id: 'm16-p1-ex9',
+            title: 'Exercício 9',
+            description: 'Bumbo nos 4 tempos principais contra a célula invertida de 6 notas.',
+            bpmDefault: 72,
+            subdivision: 3,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildStickingBar(DOUBLE_PD_INV_12, ['ST', 'SD', 'SD', 'MT', 'MT', 'LT', 'ST', 'SD', 'SD', 'LT', 'LT', 'MT'], undefined, [0, 3, 6, 9]),
+          },
+          {
+            id: 'm16-p1-ex10',
+            title: 'Exercício 10',
+            description: 'Desafio completo de Paradiddle Duplo Invertido percorrendo todo o kit.',
+            bpmDefault: 72,
+            subdivision: 3,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildStickingBar(DOUBLE_PD_INV_12, ['LT', 'MT', 'ST', 'SD', 'SD', 'LT', 'ST', 'MT', 'LT', 'SD', 'SD', 'ST'], undefined, [0, 6]),
+          },
+        ],
+      },
+      {
+        id: 'mod16-parte2',
+        shortTitle: 'Parte 2 (Duplo Rev.)',
+        title: 'Parte 2: Paradiddle Duplo Reverso',
+        subtitle: 'R R L R L R  L L R L R L — Toque Duplo Inicial',
+        description:
+          'Iniciando com o toque duplo (R R / L L) seguido de quatro simples alternados, o Paradiddle Duplo Reverso projeta os tempos 2 e 4 com muita clareza.',
+        accentColor: 'cyan',
+        bracketGroupSize: 6,
+        legendMode: 'toms4',
+        showMediumTomLegend: true,
+        exercises: [
+          {
+            id: 'm16-p2-ex1',
+            title: 'Exercício 1',
+            description: 'Diddles iniciais na caixa e acento no terceiro golpe no tom agudo.',
+            bpmDefault: 72,
+            subdivision: 3,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildStickingBar(DOUBLE_PD_REV_12, ['SD', 'SD', 'ST', 'SD', 'SD', 'SD', 'SD', 'SD', 'LT', 'SD', 'SD', 'SD']),
+          },
+          {
+            id: 'm16-p2-ex2',
+            title: 'Exercício 2',
+            description: 'Toques duplos iniciais no tom agudo e no surdo.',
+            bpmDefault: 72,
+            subdivision: 3,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildStickingBar(DOUBLE_PD_REV_12, ['ST', 'ST', 'SD', 'SD', 'SD', 'SD', 'LT', 'LT', 'SD', 'SD', 'SD', 'SD']),
+          },
+          {
+            id: 'm16-p2-ex3',
+            title: 'Exercício 3',
+            description: 'Descida completa pelos tambores nos golpes simples após o diddle.',
+            bpmDefault: 72,
+            subdivision: 3,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildStickingBar(DOUBLE_PD_REV_12, ['SD', 'SD', 'ST', 'MT', 'LT', 'SD', 'SD', 'SD', 'ST', 'MT', 'LT', 'SD']),
+          },
+          {
+            id: 'm16-p2-ex4',
+            title: 'Exercício 4',
+            description: 'Subida pelos tambores terminando no tom agudo em cada bloco.',
+            bpmDefault: 72,
+            subdivision: 3,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildStickingBar(DOUBLE_PD_REV_12, ['LT', 'LT', 'MT', 'SD', 'ST', 'SD', 'LT', 'LT', 'MT', 'SD', 'ST', 'SD']),
+          },
+          {
+            id: 'm16-p2-ex5',
+            title: 'Exercício 5',
+            description: 'Acentos apenas na última nota de cada sextina no surdo e tom agudo.',
+            bpmDefault: 72,
+            subdivision: 3,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildStickingBar(DOUBLE_PD_REV_12, ['SD', 'SD', 'SD', 'SD', 'SD', 'LT', 'SD', 'SD', 'SD', 'SD', 'SD', 'ST']),
+          },
+          {
+            id: 'm16-p2-ex6',
+            title: 'Exercício 6',
+            description: 'Alternância rápida entre tom médio e caixa nos simples finais.',
+            bpmDefault: 72,
+            subdivision: 3,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildStickingBar(DOUBLE_PD_REV_12, ['ST', 'ST', 'SD', 'MT', 'SD', 'LT', 'MT', 'MT', 'SD', 'ST', 'SD', 'LT']),
+          },
+          {
+            id: 'm16-p2-ex7',
+            title: 'Exercício 7',
+            description: 'Cross-sticking no tempo 3 com a mão esquerda indo ao tom agudo.',
+            bpmDefault: 72,
+            subdivision: 3,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildStickingBar(DOUBLE_PD_REV_12, ['SD', 'SD', 'LT', 'SD', 'MT', 'SD', 'ST', 'ST', 'SD', 'LT', 'SD', 'SD'], [6]),
+          },
+          {
+            id: 'm16-p2-ex8',
+            title: 'Exercício 8',
+            description: 'Bumbo apoiando as cabeças 1 e 3 com diddles nos tambores.',
+            bpmDefault: 72,
+            subdivision: 3,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildStickingBar(DOUBLE_PD_REV_12, ['ST', 'ST', 'SD', 'MT', 'LT', 'SD', 'MT', 'MT', 'SD', 'LT', 'ST', 'SD'], undefined, [0, 6]),
+          },
+          {
+            id: 'm16-p2-ex9',
+            title: 'Exercício 9',
+            description: 'Bumbo nos tempos 2 e 4 (notas 4 e 10) criando sensação de half-time.',
+            bpmDefault: 72,
+            subdivision: 3,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildStickingBar(DOUBLE_PD_REV_12, ['SD', 'SD', 'ST', 'MT', 'SD', 'LT', 'SD', 'SD', 'LT', 'MT', 'SD', 'ST'], undefined, [3, 9]),
+          },
+          {
+            id: 'm16-p2-ex10',
+            title: 'Exercício 10',
+            description: 'Sequência final de Paradiddle Duplo Reverso unindo todos os tambores e bumbo.',
+            bpmDefault: 72,
+            subdivision: 3,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildStickingBar(DOUBLE_PD_REV_12, ['LT', 'LT', 'ST', 'MT', 'SD', 'LT', 'ST', 'ST', 'LT', 'MT', 'SD', 'ST'], undefined, [0, 3, 6, 9]),
+          },
+        ],
+      },
+      {
+        id: 'mod16-parte3',
+        shortTitle: 'Parte 3 (Triplo Inv.)',
+        title: 'Parte 3: Paradiddle Triplo Invertido (16 Notas)',
+        subtitle: 'R L R L R L L R  L R L R L R R L',
+        description:
+          'Duas células de 8 notas do Paradiddle Triplo com os toques duplos deslocados para dentro (notas 6-7 e 14-15), gerando um fraseado contínuo de 16 semicolcheias.',
+        accentColor: 'cyan',
+        bracketGroupSize: 8,
+        legendMode: 'toms4',
+        showMediumTomLegend: true,
+        exercises: [
+          {
+            id: 'm16-p3-ex1',
+            title: 'Exercício 1',
+            description: 'Acento inicial nos tempos 1 e 3 no tom agudo.',
+            bpmDefault: 74,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildStickingBar(TRIPLE_PD_INV_16, ['ST', 'SD', 'SD', 'SD', 'SD', 'SD', 'SD', 'SD', 'ST', 'SD', 'SD', 'SD', 'SD', 'SD', 'SD', 'SD']),
+          },
+          {
+            id: 'm16-p3-ex2',
+            title: 'Exercício 2',
+            description: 'Alternância entre tom agudo (tempo 1) e surdo (tempo 3).',
+            bpmDefault: 74,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildStickingBar(TRIPLE_PD_INV_16, ['ST', 'SD', 'SD', 'SD', 'SD', 'SD', 'SD', 'SD', 'LT', 'SD', 'SD', 'SD', 'SD', 'SD', 'SD', 'SD']),
+          },
+          {
+            id: 'm16-p3-ex3',
+            title: 'Exercício 3',
+            description: 'Descida pelos tambores nos primeiros 4 golpes de cada bloco de 8.',
+            bpmDefault: 74,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildStickingBar(TRIPLE_PD_INV_16, ['ST', 'MT', 'LT', 'SD', 'SD', 'SD', 'SD', 'SD', 'ST', 'MT', 'LT', 'SD', 'SD', 'SD', 'SD', 'SD']),
+          },
+          {
+            id: 'm16-p3-ex4',
+            title: 'Exercício 4',
+            description: 'Diddles internos deslocados para o tom médio e surdo.',
+            bpmDefault: 74,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildStickingBar(TRIPLE_PD_INV_16, ['SD', 'SD', 'SD', 'SD', 'SD', 'MT', 'MT', 'SD', 'SD', 'SD', 'SD', 'SD', 'SD', 'LT', 'LT', 'SD']),
+          },
+          {
+            id: 'm16-p3-ex5',
+            title: 'Exercício 5',
+            description: 'Última nota de cada célula de 8 acentuada no tom agudo e surdo.',
+            bpmDefault: 74,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildStickingBar(TRIPLE_PD_INV_16, ['ST', 'SD', 'SD', 'SD', 'SD', 'SD', 'SD', 'LT', 'ST', 'SD', 'SD', 'SD', 'SD', 'SD', 'SD', 'LT']),
+          },
+          {
+            id: 'm16-p3-ex6',
+            title: 'Exercício 6',
+            description: 'Subida do surdo ao tom agudo dentro da primeira metade e retorno na segunda.',
+            bpmDefault: 74,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildStickingBar(TRIPLE_PD_INV_16, ['LT', 'MT', 'ST', 'SD', 'SD', 'SD', 'SD', 'SD', 'ST', 'MT', 'LT', 'SD', 'SD', 'SD', 'SD', 'SD']),
+          },
+          {
+            id: 'm16-p3-ex7',
+            title: 'Exercício 7',
+            description: 'Cross-sticking na entrada do segundo bloco de 8 indo ao surdo.',
+            bpmDefault: 74,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildStickingBar(TRIPLE_PD_INV_16, ['ST', 'SD', 'MT', 'SD', 'SD', 'SD', 'SD', 'SD', 'LT', 'SD', 'MT', 'SD', 'SD', 'SD', 'SD', 'ST'], [8]),
+          },
+          {
+            id: 'm16-p3-ex8',
+            title: 'Exercício 8',
+            description: 'Bumbo nos tempos 1 e 3 acompanhando a abertura nos tambores.',
+            bpmDefault: 74,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildStickingBar(TRIPLE_PD_INV_16, ['ST', 'SD', 'MT', 'LT', 'SD', 'SD', 'SD', 'ST', 'LT', 'SD', 'MT', 'ST', 'SD', 'SD', 'SD', 'LT'], undefined, [0, 8]),
+          },
+          {
+            id: 'm16-p3-ex9',
+            title: 'Exercício 9',
+            description: 'Bumbo marcando todos os tempos do compasso sob o Triplo Invertido.',
+            bpmDefault: 74,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildStickingBar(TRIPLE_PD_INV_16, ['ST', 'SD', 'SD', 'SD', 'MT', 'LT', 'LT', 'SD', 'ST', 'SD', 'SD', 'SD', 'LT', 'MT', 'MT', 'SD'], undefined, [0, 4, 8, 12]),
+          },
+          {
+            id: 'm16-p3-ex10',
+            title: 'Exercício 10',
+            description: 'Frase final de Paradiddle Triplo Invertido percorrendo todos os tambores.',
+            bpmDefault: 74,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildStickingBar(TRIPLE_PD_INV_16, ['LT', 'MT', 'ST', 'SD', 'LT', 'ST', 'ST', 'SD', 'ST', 'MT', 'LT', 'SD', 'MT', 'LT', 'LT', 'SD'], undefined, [0, 4, 8, 12]),
+          },
+        ],
+      },
+    ],
+  },
+  // =========================================================================
+  // MÓDULO 17: INDEPENDÊNCIA DE 4 MEMBROS (PÉ ESQUERDO & RIDE)
+  // =========================================================================
+  {
+    id: 'modulo-17-independencia-4-membros',
+    title: 'Módulo 17: Independência de 4 Membros (Pé Esquerdo & Ride)',
+    shortTitle: 'Módulo 17',
+    accentColor: 'emerald',
+    sections: [
+      {
+        id: 'mod17-parte1',
+        shortTitle: 'Parte 1 (Chimbal Pé)',
+        title: 'Parte 1: Ostinato de Chimbal no Pé Esquerdo',
+        subtitle: 'Mãos nos Tambores + Pé Esquerdo Marcando o Pulso',
+        description:
+          'Desenvolva independência mantendo o pé esquerdo firme no pedal do chimbal (tempos 2 e 4 ou todos os tempos) enquanto as mãos executam paradiddles pelos tambores.',
+        accentColor: 'emerald',
+        bracketGroupSize: 4,
+        legendMode: 'toms4',
+        showMediumTomLegend: true,
+        exercises: [
+          {
+            id: 'm17-p1-ex1',
+            title: 'Exercício 1',
+            description: 'Chimbal no pé nos tempos 2 e 4 (backbeat) com Paradiddle Simples nos tambores.',
+            bpmDefault: 72,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildFootOstinatoBar(
+              ['R', 'L', 'R', 'R', 'L', 'R', 'L', 'L', 'R', 'L', 'R', 'R', 'L', 'R', 'L', 'L'],
+              ['ST', 'SD', 'SD', 'SD', 'MT', 'SD', 'SD', 'SD', 'LT', 'SD', 'SD', 'SD', 'ST', 'SD', 'SD', 'SD'],
+              [4, 12]
+            ),
+          },
+          {
+            id: 'm17-p1-ex2',
+            title: 'Exercício 2',
+            description: 'Chimbal no pé em todos os 4 tempos (1, 2, 3, 4) sustentando o Paradiddle Simples.',
+            bpmDefault: 72,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildFootOstinatoBar(
+              ['R', 'L', 'R', 'R', 'L', 'R', 'L', 'L', 'R', 'L', 'R', 'R', 'L', 'R', 'L', 'L'],
+              ['ST', 'SD', 'SD', 'SD', 'LT', 'SD', 'SD', 'SD', 'ST', 'SD', 'SD', 'SD', 'LT', 'SD', 'SD', 'SD'],
+              [0, 4, 8, 12]
+            ),
+          },
+          {
+            id: 'm17-p1-ex3',
+            title: 'Exercício 3',
+            description: 'Chimbal no pé nos contratempos (e dos 4 tempos) enquanto as mãos tocam o Simples.',
+            bpmDefault: 72,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildFootOstinatoBar(
+              ['R', 'L', 'R', 'R', 'L', 'R', 'L', 'L', 'R', 'L', 'R', 'R', 'L', 'R', 'L', 'L'],
+              ['ST', 'SD', 'MT', 'MT', 'LT', 'SD', 'SD', 'SD', 'ST', 'SD', 'LT', 'LT', 'MT', 'SD', 'SD', 'SD'],
+              [2, 6, 10, 14]
+            ),
+          },
+          {
+            id: 'm17-p1-ex4',
+            title: 'Exercício 4',
+            description: 'Paradiddle Invertido nas mãos com pé esquerdo marcando 2 e 4.',
+            bpmDefault: 72,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildFootOstinatoBar(
+              INWARD_STICKING,
+              ['ST', 'SD', 'SD', 'MT', 'LT', 'SD', 'SD', 'ST', 'MT', 'SD', 'SD', 'LT', 'ST', 'SD', 'SD', 'SD'],
+              [4, 12]
+            ),
+          },
+          {
+            id: 'm17-p1-ex5',
+            title: 'Exercício 5',
+            description: 'Paradiddle Reverso com chimbal no pé nos 4 tempos.',
+            bpmDefault: 72,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildFootOstinatoBar(
+              REVERSE_STICKING,
+              ['ST', 'ST', 'SD', 'SD', 'LT', 'LT', 'SD', 'SD', 'MT', 'MT', 'SD', 'SD', 'LT', 'LT', 'SD', 'SD'],
+              [0, 4, 8, 12]
+            ),
+          },
+          {
+            id: 'm17-p1-ex6',
+            title: 'Exercício 6',
+            description: 'Independência cruzada: chimbal no pé nos tempos 2 e 4 e bumbo nos tempos 1 e 3.',
+            bpmDefault: 72,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildFootOstinatoBar(
+              ['R', 'L', 'R', 'R', 'L', 'R', 'L', 'L', 'R', 'L', 'R', 'R', 'L', 'R', 'L', 'L'],
+              ['ST', 'SD', 'MT', 'MT', 'LT', 'SD', 'SD', 'SD', 'ST', 'SD', 'LT', 'LT', 'MT', 'SD', 'SD', 'SD'],
+              [4, 12],
+              [0, 8]
+            ),
+          },
+          {
+            id: 'm17-p1-ex7',
+            title: 'Exercício 7',
+            description: 'Paradiddle-diddle em 6+6+4 contra chimbal no pé em semínimas (4 tempos).',
+            bpmDefault: 72,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildFootOstinatoBar(
+              PARADIDDLE_DIDDLE_16,
+              ['ST', 'SD', 'SD', 'SD', 'SD', 'SD', 'MT', 'SD', 'SD', 'SD', 'SD', 'SD', 'LT', 'MT', 'ST', 'SD'],
+              [0, 4, 8, 12]
+            ),
+          },
+          {
+            id: 'm17-p1-ex8',
+            title: 'Exercício 8',
+            description: 'Bumbo sincopado + chimbal no pé em 2 e 4 com Outward nas mãos.',
+            bpmDefault: 72,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildFootOstinatoBar(
+              OUTWARD_STICKING,
+              ['ST', 'SD', 'SD', 'LT', 'MT', 'SD', 'SD', 'ST', 'LT', 'SD', 'SD', 'MT', 'ST', 'SD', 'SD', 'SD'],
+              [4, 12],
+              [0, 6, 10]
+            ),
+          },
+          {
+            id: 'm17-p1-ex9',
+            title: 'Exercício 9',
+            description: 'Alternância de pés (bumbo 1-e-3, chimbal 2-e-4) sob o Paradiddle Híbrido.',
+            bpmDefault: 72,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildFootOstinatoBar(
+              HYBRID_16,
+              ['ST', 'SD', 'MT', 'MT', 'SD', 'LT', 'LT', 'SD', 'ST', 'ST', 'SD', 'MT', 'LT', 'SD', 'SD', 'SD'],
+              [4, 12],
+              [0, 2, 8, 10]
+            ),
+          },
+          {
+            id: 'm17-p1-ex10',
+            title: 'Exercício 10',
+            description: 'Independência total de 4 membros em 16 semicolcheias.',
+            bpmDefault: 72,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildFootOstinatoBar(
+              ['R', 'L', 'R', 'R', 'L', 'R', 'L', 'L', 'R', 'L', 'R', 'R', 'L', 'R', 'L', 'L'],
+              ['LT', 'SD', 'MT', 'MT', 'ST', 'SD', 'LT', 'LT', 'MT', 'SD', 'ST', 'ST', 'LT', 'MT', 'ST', 'SD'],
+              [2, 6, 10, 14],
+              [0, 4, 8, 12]
+            ),
+          },
+        ],
+      },
+      {
+        id: 'mod17-parte2',
+        shortTitle: 'Parte 2 (Ride Grooves)',
+        title: 'Parte 2: Grooves no Prato de Condução (Ride)',
+        subtitle: 'Ride + Notas Fantasmas na Caixa + Bumbo',
+        description:
+          'Transfira o groove de paradiddle para o prato de condução (Ride), mantendo a caixa com notas fantasmas suaves e o chimbal no pé marcando 2 e 4.',
+        accentColor: 'emerald',
+        bracketGroupSize: 4,
+        legendMode: 'groove',
+        exercises: [
+          {
+            id: 'm17-p2-ex1',
+            title: 'Exercício 1',
+            description: 'Groove básico no Ride com backbeat na caixa em 2 e 4 e chimbal no pé.',
+            bpmDefault: 78,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Intermediário',
+            pattern: buildRideGrooveBar(
+              ['R', 'L', 'R', 'R', 'L', 'R', 'L', 'L', 'R', 'L', 'R', 'R', 'L', 'R', 'L', 'L'],
+              [0, 8, 10],
+              [1, 6, 7, 9, 14, 15],
+              [4, 12]
+            ),
+          },
+          {
+            id: 'm17-p2-ex2',
+            title: 'Exercício 2',
+            description: 'Bumbo sincopado estilo Fusion no Ride com fantasmas leves.',
+            bpmDefault: 78,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Intermediário',
+            pattern: buildRideGrooveBar(
+              ['R', 'L', 'R', 'R', 'L', 'R', 'L', 'L', 'R', 'L', 'R', 'R', 'L', 'R', 'L', 'L'],
+              [0, 3, 8, 14],
+              [1, 6, 7, 9, 14, 15],
+              [4, 12]
+            ),
+          },
+          {
+            id: 'm17-p2-ex3',
+            title: 'Exercício 3',
+            description: 'Groove no Ride usando Paradiddle Invertido e chimbal no pé nos 4 tempos.',
+            bpmDefault: 78,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Intermediário',
+            pattern: buildRideGrooveBar(
+              INWARD_STICKING,
+              [0, 6, 8],
+              [1, 2, 5, 9, 10, 13],
+              [0, 4, 8, 12]
+            ),
+          },
+          {
+            id: 'm17-p2-ex4',
+            title: 'Exercício 4',
+            description: 'Groove estilo Songo/Latin com bumbo antecipando os tempos 2 e 4.',
+            bpmDefault: 78,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildRideGrooveBar(
+              INWARD_STICKING,
+              [0, 3, 6, 11, 14],
+              [1, 2, 5, 9, 10, 13],
+              [4, 12]
+            ),
+          },
+          {
+            id: 'm17-p2-ex5',
+            title: 'Exercício 5',
+            description: 'Groove no Ride com Paradiddle Reverso dando pulso firme nas cabeças.',
+            bpmDefault: 78,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Intermediário',
+            pattern: buildRideGrooveBar(
+              REVERSE_STICKING,
+              [0, 7, 8, 15],
+              [2, 5, 7, 10, 13, 15],
+              [4, 12]
+            ),
+          },
+          {
+            id: 'm17-p2-ex6',
+            title: 'Exercício 6',
+            description: 'Groove em 6+6+4 (Paradiddle-diddle) no Ride criando deslocamento moderno.',
+            bpmDefault: 78,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildRideGrooveBar(
+              PARADIDDLE_DIDDLE_16,
+              [0, 6, 12],
+              [1, 4, 5, 7, 10, 11, 13, 15],
+              [4, 12]
+            ),
+          },
+          {
+            id: 'm17-p2-ex7',
+            title: 'Exercício 7',
+            description: 'Groove Outward no Ride com dois bumbos no terceiro tempo.',
+            bpmDefault: 78,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildRideGrooveBar(
+              OUTWARD_STICKING,
+              [0, 8, 10, 14],
+              [1, 2, 5, 6, 9, 10, 13, 14],
+              [4, 12]
+            ),
+          },
+          {
+            id: 'm17-p2-ex8',
+            title: 'Exercício 8',
+            description: 'Groove Double Paradiddle-diddle (8+8) no Ride com chimbal no pé em contratempos.',
+            bpmDefault: 78,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildRideGrooveBar(
+              DOUBLE_PD_DIDDLE_16,
+              [0, 8, 11],
+              [1, 3, 6, 7, 9, 11, 14, 15],
+              [2, 6, 10, 14]
+            ),
+          },
+          {
+            id: 'm17-p2-ex9',
+            title: 'Exercício 9',
+            description: 'Groove linear quebrado no Ride com resposta constante de bumbo e fantasmas.',
+            bpmDefault: 78,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildRideGrooveBar(
+              HYBRID_16,
+              [0, 3, 8, 10, 15],
+              [1, 6, 9, 13, 14],
+              [4, 12]
+            ),
+          },
+          {
+            id: 'm17-p2-ex10',
+            title: 'Exercício 10',
+            description: 'Groove Fusion completo no Ride combinando todos os 4 membros.',
+            bpmDefault: 78,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildRideGrooveBar(
+              ['R', 'L', 'R', 'R', 'L', 'R', 'L', 'L', 'R', 'L', 'R', 'R', 'L', 'R', 'L', 'L'],
+              [0, 2, 7, 10, 14],
+              [1, 6, 7, 9, 14, 15],
+              [0, 4, 8, 12]
+            ),
+          },
+        ],
+      },
+      {
+        id: 'mod17-parte3',
+        shortTitle: 'Parte 3 (4 Membros)',
+        title: 'Parte 3: Independência Completa em Tercinas',
+        subtitle: 'Ride + Caixa + Bumbo + Chimbal no Pé (12 Notas)',
+        description:
+          'Aplique a independência de 4 membros sobre tercinas/sextinas (12 notas), preparando o corpo para solos de Jazz, Fusion e grooves compostos.',
+        accentColor: 'emerald',
+        bracketGroupSize: 6,
+        legendMode: 'toms4',
+        showMediumTomLegend: true,
+        exercises: [
+          {
+            id: 'm17-p3-ex1',
+            title: 'Exercício 1',
+            description: 'Paradiddle-diddle com chimbal no pé nos tempos 2 e 4 (notas 3 e 9).',
+            bpmDefault: 72,
+            subdivision: 3,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildFootOstinatoBar(
+              PARADIDDLE_DIDDLE_12,
+              ['ST', 'SD', 'SD', 'SD', 'SD', 'SD', 'LT', 'SD', 'SD', 'SD', 'SD', 'SD'],
+              [3, 9]
+            ),
+          },
+          {
+            id: 'm17-p3-ex2',
+            title: 'Exercício 2',
+            description: 'Six-Stroke Roll com chimbal no pé nos tempos 1 e 3 e bumbo nos tempos 2 e 4.',
+            bpmDefault: 72,
+            subdivision: 3,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildFootOstinatoBar(
+              SIX_STROKE_12,
+              ['ST', 'SD', 'SD', 'MT', 'MT', 'LT', 'ST', 'SD', 'SD', 'LT', 'LT', 'MT'],
+              [0, 6],
+              [3, 9]
+            ),
+          },
+          {
+            id: 'm17-p3-ex3',
+            title: 'Exercício 3',
+            description: 'Puh-Duh-Duh com pé esquerdo marcando todos os 4 tempos.',
+            bpmDefault: 72,
+            subdivision: 3,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildFootOstinatoBar(
+              PUH_DUH_DUH_12,
+              ['ST', 'SD', 'SD', 'MT', 'SD', 'SD', 'LT', 'SD', 'SD', 'ST', 'SD', 'SD'],
+              [0, 3, 6, 9]
+            ),
+          },
+          {
+            id: 'm17-p3-ex4',
+            title: 'Exercício 4',
+            description: 'Paradiddle Duplo Invertido com chimbal em 2 e 4 e bumbo em 1 e 3.',
+            bpmDefault: 72,
+            subdivision: 3,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildFootOstinatoBar(
+              DOUBLE_PD_INV_12,
+              ['ST', 'SD', 'MT', 'SD', 'SD', 'LT', 'ST', 'SD', 'MT', 'SD', 'SD', 'LT'],
+              [3, 9],
+              [0, 6]
+            ),
+          },
+          {
+            id: 'm17-p3-ex5',
+            title: 'Exercício 5',
+            description: 'Paradiddle-diddle Reverso com bumbo em todas as cabeças e chimbal em 2 e 4.',
+            bpmDefault: 72,
+            subdivision: 3,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildFootOstinatoBar(
+              PD_DIDDLE_REV_12,
+              ['ST', 'ST', 'SD', 'SD', 'MT', 'LT', 'ST', 'ST', 'SD', 'SD', 'LT', 'MT'],
+              [3, 9],
+              [0, 3, 6, 9]
+            ),
+          },
+          {
+            id: 'm17-p3-ex6',
+            title: 'Exercício 6',
+            description: 'Ostinato de chimbal na última tercina de cada bloco (notas 2, 5, 8, 11).',
+            bpmDefault: 72,
+            subdivision: 3,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildFootOstinatoBar(
+              PARADIDDLE_DIDDLE_12,
+              ['ST', 'SD', 'MT', 'SD', 'LT', 'SD', 'ST', 'SD', 'MT', 'SD', 'LT', 'SD'],
+              [2, 5, 8, 11],
+              [0, 6]
+            ),
+          },
+          {
+            id: 'm17-p3-ex7',
+            title: 'Exercício 7',
+            description: 'Swiss Army Paradiddle com pé esquerdo em 2 e 4 e bumbo dobrado em 1 e 3.',
+            bpmDefault: 72,
+            subdivision: 3,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildFootOstinatoBar(
+              SWISS_PD_12,
+              ['ST', 'ST', 'SD', 'MT', 'LT', 'LT', 'ST', 'ST', 'SD', 'LT', 'MT', 'MT'],
+              [3, 9],
+              [0, 6]
+            ),
+          },
+          {
+            id: 'm17-p3-ex8',
+            title: 'Exercício 8',
+            description: 'Diálogo entre pés: bumbo nas notas 0 e 5, chimbal nas notas 3 e 9.',
+            bpmDefault: 72,
+            subdivision: 3,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildFootOstinatoBar(
+              SIX_STROKE_12,
+              ['LT', 'SD', 'SD', 'MT', 'MT', 'ST', 'LT', 'SD', 'SD', 'ST', 'ST', 'MT'],
+              [3, 9],
+              [0, 5]
+            ),
+          },
+          {
+            id: 'm17-p3-ex9',
+            title: 'Exercício 9',
+            description: 'Bumbo em tercina contínua nos tempos 1 e 3 com chimbal em 2 e 4.',
+            bpmDefault: 72,
+            subdivision: 3,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildFootOstinatoBar(
+              DOUBLE_PD_REV_12,
+              ['SD', 'SD', 'ST', 'MT', 'LT', 'SD', 'SD', 'SD', 'LT', 'MT', 'ST', 'SD'],
+              [3, 9],
+              [0, 2, 6, 8]
+            ),
+          },
+          {
+            id: 'm17-p3-ex10',
+            title: 'Exercício 10',
+            description: 'Desafio final de independência em sextinas com os 4 membros.',
+            bpmDefault: 72,
+            subdivision: 3,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildFootOstinatoBar(
+              PARADIDDLE_DIDDLE_12,
+              ['LT', 'MT', 'ST', 'ST', 'SD', 'SD', 'ST', 'MT', 'LT', 'LT', 'SD', 'SD'],
+              [3, 9],
+              [0, 4, 6, 10]
+            ),
+          },
+        ],
+      },
+    ],
+  },
+  // =========================================================================
+  // MÓDULO 18: PIRÂMIDE DE SUBDIVISÕES, 3/4 & ACCENT GRID
+  // =========================================================================
+  {
+    id: 'modulo-18-piramide-3-4-grid',
+    title: 'Módulo 18: Pirâmide de Subdivisões, 3/4 & Accent Grid',
+    shortTitle: 'Módulo 18',
+    accentColor: 'amber',
+    sections: [
+      {
+        id: 'mod18-parte1',
+        shortTitle: 'Parte 1 (Accent Grid)',
+        title: 'Parte 1: Accent Grid Sistemático do Paradiddle',
+        subtitle: 'Deslocamento de Acento pelas 4 Posições da Semicolcheia',
+        description:
+          'Desloque o acento sistematicamente da 1ª para a 2ª, 3ª e 4ª semicolcheia sem alterar a manulação. Esse treino garante controle absoluto de dinâmica e limpeza.',
+        accentColor: 'amber',
+        bracketGroupSize: 4,
+        legendMode: 'toms4',
+        showMediumTomLegend: true,
+        exercises: [
+          {
+            id: 'm18-p1-ex1',
+            title: 'Exercício 1 (Grid 1ª Nota)',
+            description: 'Acento fixo na 1ª semicolcheia de cada tempo (Simples).',
+            bpmDefault: 76,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Intermediário',
+            pattern: buildStickingBar(['R', 'L', 'R', 'R', 'L', 'R', 'L', 'L', 'R', 'L', 'R', 'R', 'L', 'R', 'L', 'L'], ['ST', 'SD', 'SD', 'SD', 'ST', 'SD', 'SD', 'SD', 'ST', 'SD', 'SD', 'SD', 'ST', 'SD', 'SD', 'SD']),
+          },
+          {
+            id: 'm18-p1-ex2',
+            title: 'Exercício 2 (Grid 2ª Nota)',
+            description: 'Acento deslocado para a 2ª semicolcheia de cada tempo (Simples).',
+            bpmDefault: 76,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Intermediário',
+            pattern: buildStickingBar(['R', 'L', 'R', 'R', 'L', 'R', 'L', 'L', 'R', 'L', 'R', 'R', 'L', 'R', 'L', 'L'], ['SD', 'ST', 'SD', 'SD', 'SD', 'ST', 'SD', 'SD', 'SD', 'ST', 'SD', 'SD', 'SD', 'ST', 'SD', 'SD']),
+          },
+          {
+            id: 'm18-p1-ex3',
+            title: 'Exercício 3 (Grid 3ª Nota)',
+            description: 'Acento deslocado para a 3ª semicolcheia de cada tempo (Simples).',
+            bpmDefault: 76,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Intermediário',
+            pattern: buildStickingBar(['R', 'L', 'R', 'R', 'L', 'R', 'L', 'L', 'R', 'L', 'R', 'R', 'L', 'R', 'L', 'L'], ['SD', 'SD', 'ST', 'SD', 'SD', 'SD', 'ST', 'SD', 'SD', 'SD', 'ST', 'SD', 'SD', 'SD', 'ST', 'SD']),
+          },
+          {
+            id: 'm18-p1-ex4',
+            title: 'Exercício 4 (Grid 4ª Nota)',
+            description: 'Acento deslocado para a 4ª semicolcheia de cada tempo (Simples).',
+            bpmDefault: 76,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Intermediário',
+            pattern: buildStickingBar(['R', 'L', 'R', 'R', 'L', 'R', 'L', 'L', 'R', 'L', 'R', 'R', 'L', 'R', 'L', 'L'], ['SD', 'SD', 'SD', 'ST', 'SD', 'SD', 'SD', 'ST', 'SD', 'SD', 'SD', 'ST', 'SD', 'SD', 'SD', 'ST']),
+          },
+          {
+            id: 'm18-p1-ex5',
+            title: 'Exercício 5 (Grid Progressivo)',
+            description: 'Acento caminha 1ª -> 2ª -> 3ª -> 4ª nota dentro do mesmo compasso!',
+            bpmDefault: 74,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildStickingBar(['R', 'L', 'R', 'R', 'L', 'R', 'L', 'L', 'R', 'L', 'R', 'R', 'L', 'R', 'L', 'L'], ['ST', 'SD', 'SD', 'SD', 'SD', 'MT', 'SD', 'SD', 'SD', 'SD', 'LT', 'SD', 'SD', 'SD', 'SD', 'ST']),
+          },
+          {
+            id: 'm18-p1-ex6',
+            title: 'Exercício 6 (Grid Invertido 2ª)',
+            description: 'Grid na 2ª semicolcheia aplicado ao Paradiddle Invertido.',
+            bpmDefault: 74,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildStickingBar(INWARD_STICKING, ['SD', 'MT', 'SD', 'SD', 'SD', 'LT', 'SD', 'SD', 'SD', 'MT', 'SD', 'SD', 'SD', 'LT', 'SD', 'SD']),
+          },
+          {
+            id: 'm18-p1-ex7',
+            title: 'Exercício 7 (Grid Invertido 3ª)',
+            description: 'Grid na 3ª semicolcheia aplicado ao Paradiddle Invertido.',
+            bpmDefault: 74,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildStickingBar(INWARD_STICKING, ['SD', 'SD', 'ST', 'SD', 'SD', 'SD', 'LT', 'SD', 'SD', 'SD', 'ST', 'SD', 'SD', 'SD', 'LT', 'SD']),
+          },
+          {
+            id: 'm18-p1-ex8',
+            title: 'Exercício 8 (Grid Reverso 2ª)',
+            description: 'Grid na 2ª semicolcheia aplicado ao Paradiddle Reverso (segunda nota do diddle).',
+            bpmDefault: 74,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildStickingBar(REVERSE_STICKING, ['SD', 'ST', 'SD', 'SD', 'SD', 'MT', 'SD', 'SD', 'SD', 'LT', 'SD', 'SD', 'SD', 'ST', 'SD', 'SD']),
+          },
+          {
+            id: 'm18-p1-ex9',
+            title: 'Exercício 9 (Grid Reverso Progressivo)',
+            description: 'Grid progressivo (1ª -> 2ª -> 3ª -> 4ª) no Paradiddle Reverso.',
+            bpmDefault: 74,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildStickingBar(REVERSE_STICKING, ['ST', 'SD', 'SD', 'SD', 'SD', 'MT', 'SD', 'SD', 'SD', 'SD', 'LT', 'SD', 'SD', 'SD', 'SD', 'ST']),
+          },
+          {
+            id: 'm18-p1-ex10',
+            title: 'Exercício 10 (Grid Duplo)',
+            description: 'Dois acentos por tempo (1ª+3ª depois 2ª+4ª) com bumbo marcando o pulso.',
+            bpmDefault: 74,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildStickingBar(['R', 'L', 'R', 'R', 'L', 'R', 'L', 'L', 'R', 'L', 'R', 'R', 'L', 'R', 'L', 'L'], ['ST', 'SD', 'MT', 'SD', 'SD', 'LT', 'SD', 'ST', 'ST', 'SD', 'MT', 'SD', 'SD', 'LT', 'SD', 'ST'], undefined, [0, 4, 8, 12]),
+          },
+        ],
+      },
+      {
+        id: 'mod18-parte2',
+        shortTitle: 'Parte 2 (3/4)',
+        title: 'Parte 2: Compasso 3/4 — Jazz Waltz & Valsa',
+        subtitle: '12 Semicolcheias em 3 Tempos (4 + 4 + 4)',
+        description:
+          'Explore o compasso ternário 3/4 (3 tempos de semínima por compasso = 12 semicolcheias). Excelente para Jazz Waltz, Valsa e músicas em 3 tempos.',
+        accentColor: 'amber',
+        timeSignature: '3/4',
+        bracketGroupSize: 4,
+        legendMode: 'toms4',
+        showMediumTomLegend: true,
+        exercises: [
+          {
+            id: 'm18-p2-ex1',
+            title: 'Exercício 1',
+            description: 'Três paradiddles simples em 3/4 com acento no tom agudo em cada tempo.',
+            bpmDefault: 74,
+            subdivision: 4,
+            beatsPerBar: 3,
+            difficulty: 'Intermediário',
+            pattern: buildStickingBar(['R', 'L', 'R', 'R', 'L', 'R', 'L', 'L', 'R', 'L', 'R', 'R'], ['ST', 'SD', 'SD', 'SD', 'ST', 'SD', 'SD', 'SD', 'ST', 'SD', 'SD', 'SD']),
+          },
+          {
+            id: 'm18-p2-ex2',
+            title: 'Exercício 2',
+            description: 'Descida pelos três tambores acompanhando a valsa (tempo 1 agudo, 2 médio, 3 surdo).',
+            bpmDefault: 74,
+            subdivision: 4,
+            beatsPerBar: 3,
+            difficulty: 'Intermediário',
+            pattern: buildStickingBar(['R', 'L', 'R', 'R', 'L', 'R', 'L', 'L', 'R', 'L', 'R', 'R'], ['ST', 'SD', 'SD', 'SD', 'MT', 'SD', 'SD', 'SD', 'LT', 'SD', 'SD', 'SD']),
+          },
+          {
+            id: 'm18-p2-ex3',
+            title: 'Exercício 3',
+            description: 'Subida pelos tambores em 3/4 com bumbo no tempo 1 (pulso de valsa).',
+            bpmDefault: 74,
+            subdivision: 4,
+            beatsPerBar: 3,
+            difficulty: 'Intermediário',
+            pattern: buildStickingBar(['R', 'L', 'R', 'R', 'L', 'R', 'L', 'L', 'R', 'L', 'R', 'R'], ['LT', 'SD', 'SD', 'SD', 'MT', 'SD', 'SD', 'SD', 'ST', 'SD', 'SD', 'SD'], undefined, [0]),
+          },
+          {
+            id: 'm18-p2-ex4',
+            title: 'Exercício 4',
+            description: 'Paradiddle-diddle (6 + 6) cruzando os 3 tempos do compasso 3/4 (polirritmia 2 contra 3).',
+            bpmDefault: 74,
+            subdivision: 4,
+            beatsPerBar: 3,
+            difficulty: 'Avançado',
+            pattern: buildStickingBar(PARADIDDLE_DIDDLE_12, ['ST', 'SD', 'SD', 'SD', 'SD', 'SD', 'LT', 'SD', 'SD', 'SD', 'SD', 'SD'], undefined, [0, 4, 8]),
+          },
+          {
+            id: 'm18-p2-ex5',
+            title: 'Exercício 5',
+            description: 'Six-Stroke Roll aplicado em 3/4 gerando balanço sincopado.',
+            bpmDefault: 74,
+            subdivision: 4,
+            beatsPerBar: 3,
+            difficulty: 'Avançado',
+            pattern: buildStickingBar(SIX_STROKE_12, ['ST', 'SD', 'SD', 'MT', 'MT', 'LT', 'ST', 'SD', 'SD', 'MT', 'MT', 'LT'], undefined, [0, 4, 8]),
+          },
+          {
+            id: 'm18-p2-ex6',
+            title: 'Exercício 6',
+            description: 'Paradiddle Invertido em 3/4 com acentos nos tambores.',
+            bpmDefault: 74,
+            subdivision: 4,
+            beatsPerBar: 3,
+            difficulty: 'Intermediário',
+            pattern: buildStickingBar(['R', 'L', 'L', 'R', 'L', 'R', 'R', 'L', 'R', 'L', 'L', 'R'], ['ST', 'SD', 'SD', 'MT', 'LT', 'SD', 'SD', 'ST', 'MT', 'SD', 'SD', 'LT'], undefined, [0]),
+          },
+          {
+            id: 'm18-p2-ex7',
+            title: 'Exercício 7',
+            description: 'Cross-sticking no tempo 2 do compasso 3/4.',
+            bpmDefault: 74,
+            subdivision: 4,
+            beatsPerBar: 3,
+            difficulty: 'Intermediário',
+            pattern: buildStickingBar(['R', 'L', 'R', 'R', 'L', 'R', 'L', 'L', 'R', 'L', 'R', 'R'], ['ST', 'SD', 'SD', 'SD', 'LT', 'SD', 'SD', 'SD', 'MT', 'SD', 'SD', 'SD'], [4]),
+          },
+          {
+            id: 'm18-p2-ex8',
+            title: 'Exercício 8',
+            description: 'Diddles finais de cada tempo deslocados para os tambores em 3/4.',
+            bpmDefault: 74,
+            subdivision: 4,
+            beatsPerBar: 3,
+            difficulty: 'Intermediário',
+            pattern: buildStickingBar(['R', 'L', 'R', 'R', 'L', 'R', 'L', 'L', 'R', 'L', 'R', 'R'], ['SD', 'SD', 'ST', 'ST', 'SD', 'SD', 'MT', 'MT', 'SD', 'SD', 'LT', 'LT'], undefined, [0]),
+          },
+          {
+            id: 'm18-p2-ex9',
+            title: 'Exercício 9',
+            description: 'Valsa moderna com bumbo nos tempos 1 e 3 e melodia nos tambores.',
+            bpmDefault: 74,
+            subdivision: 4,
+            beatsPerBar: 3,
+            difficulty: 'Avançado',
+            pattern: buildStickingBar(['R', 'L', 'R', 'R', 'L', 'R', 'L', 'L', 'R', 'L', 'R', 'R'], ['LT', 'MT', 'ST', 'ST', 'MT', 'LT', 'SD', 'SD', 'ST', 'MT', 'LT', 'LT'], undefined, [0, 8]),
+          },
+          {
+            id: 'm18-p2-ex10',
+            title: 'Exercício 10',
+            description: 'Frase final de Jazz Waltz integrando todos os tambores e bumbo nos 3 tempos.',
+            bpmDefault: 74,
+            subdivision: 4,
+            beatsPerBar: 3,
+            difficulty: 'Avançado',
+            pattern: buildStickingBar(PARADIDDLE_DIDDLE_12, ['LT', 'ST', 'MT', 'MT', 'SD', 'SD', 'ST', 'LT', 'MT', 'MT', 'SD', 'SD'], undefined, [0, 4, 8]),
+          },
+        ],
+      },
+      {
+        id: 'mod18-parte3',
+        shortTitle: 'Parte 3 (Pirâmide)',
+        title: 'Parte 3: Pirâmide de Subdivisões & Modulação',
+        subtitle: 'Colcheias (0.5) → Tercinas (1/3) → Semicolcheias (0.25) → Fusas (0.125)',
+        description:
+          'Desenvolva precisão métrica alternando diferentes velocidades dentro do mesmo compasso sem mudar o andamento do metrônomo.',
+        accentColor: 'amber',
+        bracketGroupSize: 4,
+        legendMode: 'toms4',
+        showMediumTomLegend: true,
+        exercises: [
+          {
+            id: 'm18-p3-ex1',
+            title: 'Exercício 1 (Colcheias + Semicolcheias)',
+            description: 'Tempos 1 e 2 em colcheias (lento), tempos 3 e 4 em semicolcheias (dobro).',
+            bpmDefault: 72,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Intermediário',
+            pattern: buildPyramidBar(
+              ['R', 'L', 'R', 'R', 'L', 'R', 'L', 'L', 'R', 'L', 'R', 'R', 'L', 'R', 'L', 'L'],
+              ['ST', 'SD', 'SD', 'SD', 'MT', 'SD', 'SD', 'SD', 'LT', 'SD', 'SD', 'SD', 'ST', 'SD', 'SD', 'SD'],
+              [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25]
+            ),
+          },
+          {
+            id: 'm18-p3-ex2',
+            title: 'Exercício 2 (Alternância 1x / 2x)',
+            description: 'Tempo 1 em colcheias, tempo 2 em semicolcheias, tempo 3 em colcheias, tempo 4 em semicolcheias.',
+            bpmDefault: 72,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Intermediário',
+            pattern: buildPyramidBar(
+              ['R', 'L', 'R', 'R', 'L', 'R', 'L', 'L', 'R', 'L', 'R', 'R', 'L', 'R', 'L', 'L'],
+              ['ST', 'SD', 'MT', 'SD', 'LT', 'SD', 'SD', 'SD', 'ST', 'SD', 'MT', 'SD', 'LT', 'SD', 'SD', 'SD'],
+              [0.5, 0.5, 0.5, 0.5, 0.25, 0.25, 0.25, 0.25, 0.5, 0.5, 0.5, 0.5, 0.25, 0.25, 0.25, 0.25]
+            ),
+          },
+          {
+            id: 'm18-p3-ex3',
+            title: 'Exercício 3 (Semicolcheias → Fusas)',
+            description: 'Tempos 1-2 em semicolcheias e tempos 3-4 dobrados em fusas (barra tripla)!',
+            bpmDefault: 66,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildPyramidBar(
+              ['R', 'L', 'R', 'R', 'L', 'R', 'L', 'L', 'R', 'L', 'R', 'R', 'L', 'R', 'L', 'L'],
+              ['ST', 'SD', 'SD', 'SD', 'MT', 'SD', 'SD', 'SD', 'LT', 'SD', 'SD', 'SD', 'ST', 'MT', 'LT', 'SD'],
+              [0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.125, 0.125, 0.125, 0.125, 0.125, 0.125, 0.125, 0.125]
+            ),
+          },
+          {
+            id: 'm18-p3-ex4',
+            title: 'Exercício 4 (Semicolcheias + Sextinas)',
+            description: 'Alternância entre subdivisão binária (0.25) e ternária (1/6) no mesmo compasso.',
+            bpmDefault: 68,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildPyramidBar(
+              PARADIDDLE_DIDDLE_16,
+              ['ST', 'SD', 'SD', 'SD', 'MT', 'SD', 'LT', 'SD', 'SD', 'SD', 'ST', 'SD', 'ST', 'MT', 'LT', 'SD'],
+              [0.25, 0.25, 0.25, 0.25, 1/6, 1/6, 1/6, 1/6, 1/6, 1/6, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25]
+            ),
+          },
+          {
+            id: 'm18-p3-ex5',
+            title: 'Exercício 5 (Pirâmide Ascendente)',
+            description: 'Aceleração progressiva: colcheias → tercinas → semicolcheias → fusas.',
+            bpmDefault: 68,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildPyramidBar(
+              INWARD_STICKING,
+              ['ST', 'SD', 'MT', 'SD', 'LT', 'SD', 'ST', 'SD', 'MT', 'SD', 'LT', 'SD', 'ST', 'MT', 'LT', 'SD'],
+              [0.5, 0.5, 0.5, 0.5, 1/3, 1/3, 1/3, 1/3, 0.25, 0.25, 0.25, 0.25, 0.125, 0.125, 0.125, 0.125]
+            ),
+          },
+          {
+            id: 'm18-p3-ex6',
+            title: 'Exercício 6 (Pirâmide Descendente)',
+            description: 'Desaceleração controlada: fusas → semicolcheias → tercinas → colcheias.',
+            bpmDefault: 68,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildPyramidBar(
+              REVERSE_STICKING,
+              ['ST', 'ST', 'MT', 'SD', 'LT', 'LT', 'ST', 'SD', 'MT', 'MT', 'LT', 'SD', 'ST', 'MT', 'LT', 'SD'],
+              [0.125, 0.125, 0.125, 0.125, 0.25, 0.25, 0.25, 0.25, 1/3, 1/3, 1/3, 1/3, 0.5, 0.5, 0.5, 0.5]
+            ),
+          },
+          {
+            id: 'm18-p3-ex7',
+            title: 'Exercício 7 (Explosão Central)',
+            description: 'Tempos 1 e 4 em semicolcheias, tempos 2 e 3 dobrados em fusas no meio da frase.',
+            bpmDefault: 66,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildPyramidBar(
+              ['R', 'L', 'R', 'R', 'L', 'R', 'L', 'L', 'R', 'L', 'R', 'R', 'L', 'R', 'L', 'L'],
+              ['ST', 'SD', 'SD', 'SD', 'MT', 'SD', 'LT', 'SD', 'ST', 'SD', 'MT', 'SD', 'LT', 'SD', 'SD', 'SD'],
+              [0.25, 0.25, 0.25, 0.25, 0.125, 0.125, 0.125, 0.125, 0.125, 0.125, 0.125, 0.125, 0.25, 0.25, 0.25, 0.25]
+            ),
+          },
+          {
+            id: 'm18-p3-ex8',
+            title: 'Exercício 8 (Modulação com Bumbo)',
+            description: 'Bumbo apoiando as transições entre semicolcheias e fusas.',
+            bpmDefault: 66,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildPyramidBar(
+              OUTWARD_STICKING,
+              ['ST', 'SD', 'SD', 'LT', 'MT', 'SD', 'SD', 'ST', 'LT', 'SD', 'SD', 'MT', 'ST', 'MT', 'LT', 'SD'],
+              [0.25, 0.25, 0.25, 0.25, 0.125, 0.125, 0.125, 0.125, 0.25, 0.25, 0.25, 0.25, 0.125, 0.125, 0.125, 0.125],
+              [0, 4, 8, 12]
+            ),
+          },
+          {
+            id: 'm18-p3-ex9',
+            title: 'Exercício 9 (Híbrido em Fusas)',
+            description: 'Combinação híbrida com o último tempo inteiro disparado em fusas.',
+            bpmDefault: 66,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildPyramidBar(
+              HYBRID_16,
+              ['ST', 'SD', 'MT', 'SD', 'LT', 'SD', 'ST', 'SD', 'MT', 'SD', 'LT', 'SD', 'ST', 'MT', 'LT', 'SD'],
+              [0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.125, 0.125, 0.125, 0.125],
+              [0, 8, 12]
+            ),
+          },
+          {
+            id: 'm18-p3-ex10',
+            title: 'Exercício 10 (Pirâmide Completa)',
+            description: 'Desafio final de modulação métrica misturando 4 velocidades nos tambores.',
+            bpmDefault: 66,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildPyramidBar(
+              DOUBLE_PD_DIDDLE_16,
+              ['LT', 'MT', 'ST', 'SD', 'LT', 'LT', 'MT', 'MT', 'ST', 'SD', 'LT', 'SD', 'ST', 'MT', 'LT', 'SD'],
+              [0.5, 0.5, 0.25, 0.25, 0.25, 0.25, 0.125, 0.125, 0.125, 0.125, 0.25, 0.25, 0.125, 0.125, 0.125, 0.125],
+              [0, 6, 12]
+            ),
+          },
+        ],
+      },
+    ],
+  },
+  // =========================================================================
+  // MÓDULO 19: HÍBRIDOS DE DRUMLINE (SWISS ARMY, EGGBEATER & CHEESE)
+  // =========================================================================
+  {
+    id: 'modulo-19-hibridos-drumline',
+    title: 'Módulo 19: Híbridos de Drumline (Swiss Army, Eggbeater & Cheese)',
+    shortTitle: 'Módulo 19',
+    accentColor: 'violet',
+    sections: [
+      {
+        id: 'mod19-parte1',
+        shortTitle: 'Parte 1 (Swiss Army)',
+        title: 'Parte 1: Swiss Army Paradiddle',
+        subtitle: 'R R L R L L  R R L R L L — 12 Notas em Sextinas',
+        description:
+          'Um híbrido clássico de marcha e bateria moderna que une o toque duplo inicial (R R), um simples (L R) e um duplo final (L L), criando um balanço único em sextinas.',
+        accentColor: 'violet',
+        bracketGroupSize: 6,
+        legendMode: 'toms4',
+        showMediumTomLegend: true,
+        exercises: [
+          {
+            id: 'm19-p1-ex1',
+            title: 'Exercício 1',
+            description: 'Acento inicial no tom agudo em cada bloco de 6 notas.',
+            bpmDefault: 72,
+            subdivision: 3,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildStickingBar(SWISS_PD_12, ['ST', 'SD', 'SD', 'SD', 'SD', 'SD', 'ST', 'SD', 'SD', 'SD', 'SD', 'SD']),
+          },
+          {
+            id: 'm19-p1-ex2',
+            title: 'Exercício 2',
+            description: 'Diddle inicial (R R) no tom agudo e diddle final (L L) no surdo.',
+            bpmDefault: 72,
+            subdivision: 3,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildStickingBar(SWISS_PD_12, ['ST', 'ST', 'SD', 'SD', 'LT', 'LT', 'MT', 'MT', 'SD', 'SD', 'LT', 'LT']),
+          },
+          {
+            id: 'm19-p1-ex3',
+            title: 'Exercício 3',
+            description: 'Acento no terceiro e quarto golpes (L R) entre tom médio e tom agudo.',
+            bpmDefault: 72,
+            subdivision: 3,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildStickingBar(SWISS_PD_12, ['SD', 'SD', 'MT', 'ST', 'SD', 'SD', 'SD', 'SD', 'LT', 'MT', 'SD', 'SD']),
+          },
+          {
+            id: 'm19-p1-ex4',
+            title: 'Exercício 4',
+            description: 'Descida contínua pelos tambores dentro da célula Swiss Army.',
+            bpmDefault: 72,
+            subdivision: 3,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildStickingBar(SWISS_PD_12, ['ST', 'ST', 'MT', 'SD', 'LT', 'LT', 'ST', 'ST', 'MT', 'SD', 'LT', 'LT']),
+          },
+          {
+            id: 'm19-p1-ex5',
+            title: 'Exercício 5',
+            description: 'Subida do surdo ao tom agudo com finalização na caixa.',
+            bpmDefault: 72,
+            subdivision: 3,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildStickingBar(SWISS_PD_12, ['LT', 'LT', 'MT', 'ST', 'SD', 'SD', 'LT', 'LT', 'MT', 'ST', 'SD', 'SD']),
+          },
+          {
+            id: 'm19-p1-ex6',
+            title: 'Exercício 6',
+            description: 'Alternância de aberturas: caixa leve no meio e explosões nas pontas.',
+            bpmDefault: 72,
+            subdivision: 3,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildStickingBar(SWISS_PD_12, ['ST', 'SD', 'SD', 'MT', 'LT', 'SD', 'ST', 'SD', 'SD', 'LT', 'MT', 'SD']),
+          },
+          {
+            id: 'm19-p1-ex7',
+            title: 'Exercício 7',
+            description: 'Cross-sticking levando a mão esquerda para o tom agudo no tempo 2 e tempo 4.',
+            bpmDefault: 72,
+            subdivision: 3,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildStickingBar(SWISS_PD_12, ['LT', 'LT', 'ST', 'SD', 'SD', 'SD', 'LT', 'LT', 'MT', 'SD', 'SD', 'SD'], [2, 8]),
+          },
+          {
+            id: 'm19-p1-ex8',
+            title: 'Exercício 8',
+            description: 'Bumbo apoiando as cabeças 1 e 3 com resposta nos tambores.',
+            bpmDefault: 72,
+            subdivision: 3,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildStickingBar(SWISS_PD_12, ['ST', 'ST', 'SD', 'MT', 'LT', 'LT', 'MT', 'MT', 'SD', 'ST', 'LT', 'LT'], undefined, [0, 6]),
+          },
+          {
+            id: 'm19-p1-ex9',
+            title: 'Exercício 9',
+            description: 'Bumbo nos 4 tempos principais contra o ciclo Swiss Army.',
+            bpmDefault: 72,
+            subdivision: 3,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildStickingBar(SWISS_PD_12, ['ST', 'SD', 'MT', 'SD', 'LT', 'LT', 'ST', 'SD', 'LT', 'SD', 'MT', 'MT'], undefined, [0, 3, 6, 9]),
+          },
+          {
+            id: 'm19-p1-ex10',
+            title: 'Exercício 10',
+            description: 'Solo completo de Swiss Army Paradiddle passando por todo o kit.',
+            bpmDefault: 72,
+            subdivision: 3,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildStickingBar(SWISS_PD_12, ['LT', 'LT', 'ST', 'MT', 'SD', 'SD', 'ST', 'ST', 'LT', 'MT', 'SD', 'SD'], undefined, [0, 6]),
+          },
+        ],
+      },
+      {
+        id: 'mod19-parte2',
+        shortTitle: 'Parte 2 (Eggbeater)',
+        title: 'Parte 2: Eggbeater + Paradiddle (3 Toques Seguidos)',
+        subtitle: 'R R R L L  R L R R  L L R L  R L L — 16 Notas',
+        description:
+          'O Eggbeater utiliza três toques consecutivos com a mesma mão (R R R L L) conectados a células de paradiddle, desenvolvendo controle extremo de dedos e rebote.',
+        accentColor: 'violet',
+        bracketGroupSize: 5,
+        legendMode: 'toms4',
+        showMediumTomLegend: true,
+        exercises: [
+          {
+            id: 'm19-p2-ex1',
+            title: 'Exercício 1',
+            description: 'Três toques de mão direita (R R R) no tom agudo seguidos de caixa.',
+            bpmDefault: 70,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildStickingBar(EGGBEATER_PD_16, ['ST', 'ST', 'ST', 'SD', 'SD', 'MT', 'SD', 'SD', 'SD', 'LT', 'LT', 'SD', 'SD', 'ST', 'SD', 'SD']),
+          },
+          {
+            id: 'm19-p2-ex2',
+            title: 'Exercício 2',
+            description: 'Descida pelos tambores nos três toques iniciais: agudo, médio e surdo.',
+            bpmDefault: 70,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildStickingBar(EGGBEATER_PD_16, ['ST', 'MT', 'LT', 'SD', 'SD', 'ST', 'SD', 'SD', 'SD', 'LT', 'LT', 'SD', 'SD', 'MT', 'SD', 'SD']),
+          },
+          {
+            id: 'm19-p2-ex3',
+            title: 'Exercício 3',
+            description: 'Subida pelos tambores no Eggbeater inicial (surdo, médio, agudo).',
+            bpmDefault: 70,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildStickingBar(EGGBEATER_PD_16, ['LT', 'MT', 'ST', 'SD', 'SD', 'MT', 'SD', 'SD', 'SD', 'LT', 'LT', 'SD', 'SD', 'ST', 'SD', 'SD']),
+          },
+          {
+            id: 'm19-p2-ex4',
+            title: 'Exercício 4',
+            description: 'Acentos nos inícios dos blocos (notas 0, 5, 9, 13) pelos tambores.',
+            bpmDefault: 70,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildStickingBar(EGGBEATER_PD_16, ['ST', 'SD', 'SD', 'SD', 'SD', 'MT', 'SD', 'SD', 'SD', 'LT', 'SD', 'SD', 'SD', 'ST', 'SD', 'SD']),
+          },
+          {
+            id: 'm19-p2-ex5',
+            title: 'Exercício 5',
+            description: 'Toques duplos finais do Eggbeater (L L) no surdo e diddles do paradiddle no tom médio.',
+            bpmDefault: 70,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildStickingBar(EGGBEATER_PD_16, ['SD', 'SD', 'SD', 'LT', 'LT', 'SD', 'SD', 'MT', 'MT', 'SD', 'SD', 'ST', 'SD', 'SD', 'LT', 'LT']),
+          },
+          {
+            id: 'm19-p2-ex6',
+            title: 'Exercício 6',
+            description: 'Melodia completa alternando caixa fantasma e disparos no tom agudo e surdo.',
+            bpmDefault: 70,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildStickingBar(EGGBEATER_PD_16, ['ST', 'SD', 'MT', 'SD', 'SD', 'LT', 'SD', 'ST', 'ST', 'MT', 'MT', 'SD', 'LT', 'ST', 'SD', 'SD']),
+          },
+          {
+            id: 'm19-p2-ex7',
+            title: 'Exercício 7',
+            description: 'Cross-sticking na entrada do terceiro bloco levando a esquerda ao tom agudo.',
+            bpmDefault: 70,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildStickingBar(EGGBEATER_PD_16, ['ST', 'SD', 'SD', 'SD', 'SD', 'LT', 'SD', 'SD', 'SD', 'ST', 'ST', 'SD', 'SD', 'MT', 'LT', 'LT'], [9]),
+          },
+          {
+            id: 'm19-p2-ex8',
+            title: 'Exercício 8',
+            description: 'Bumbo apoiando os inícios ímpares (notas 0, 5, 9, 13) do Eggbeater.',
+            bpmDefault: 70,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildStickingBar(EGGBEATER_PD_16, ['ST', 'MT', 'LT', 'SD', 'SD', 'MT', 'SD', 'ST', 'ST', 'LT', 'LT', 'SD', 'SD', 'ST', 'SD', 'SD'], undefined, [0, 5, 9, 13]),
+          },
+          {
+            id: 'm19-p2-ex9',
+            title: 'Exercício 9',
+            description: 'Bumbo fixo nos 4 tempos (0, 4, 8, 12) contra a frase deslocada.',
+            bpmDefault: 70,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildStickingBar(EGGBEATER_PD_16, ['ST', 'SD', 'SD', 'LT', 'LT', 'ST', 'SD', 'MT', 'MT', 'SD', 'SD', 'LT', 'SD', 'ST', 'SD', 'SD'], undefined, [0, 4, 8, 12]),
+          },
+          {
+            id: 'm19-p2-ex10',
+            title: 'Exercício 10',
+            description: 'Desafio final de Eggbeater + Paradiddle em alta velocidade pelos 4 tambores.',
+            bpmDefault: 70,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildStickingBar(EGGBEATER_PD_16, ['LT', 'MT', 'ST', 'LT', 'LT', 'ST', 'MT', 'LT', 'LT', 'ST', 'ST', 'MT', 'SD', 'LT', 'ST', 'SD'], undefined, [0, 5, 9, 13]),
+          },
+        ],
+      },
+      {
+        id: 'mod19-parte3',
+        shortTitle: 'Parte 3 (Cheese)',
+        title: 'Parte 3: Cheese Paradiddle & Flam-Diddle',
+        subtitle: 'fR R L R  fL L R L — Flam + Toque Duplo de Drumline',
+        description:
+          'O Cheese é um flam seguido imediatamente de um diddle na mesma mão (fR R). Aplicado ao Paradiddle Reverso, cria uma sonoridade explosiva de caixa de marcha.',
+        accentColor: 'violet',
+        bracketGroupSize: 4,
+        legendMode: 'toms4',
+        showMediumTomLegend: true,
+        exercises: [
+          {
+            id: 'm19-p3-ex1',
+            title: 'Exercício 1 (Cheese na Caixa)',
+            description: 'Cheese Paradiddle clássico todo na caixa para dominar o flam seguido de diddle.',
+            bpmDefault: 66,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildOrnamentStickingBar(
+              CHEESE_PD_16,
+              ['SD', 'SD', 'SD', 'SD', 'SD', 'SD', 'SD', 'SD', 'SD', 'SD', 'SD', 'SD', 'SD', 'SD', 'SD', 'SD'],
+              { 0: 'flam', 4: 'flam', 8: 'flam', 12: 'flam' }
+            ),
+          },
+          {
+            id: 'm19-p3-ex2',
+            title: 'Exercício 2 (Cheese no Tom Agudo)',
+            description: 'Flam e toque duplo executados no tom agudo em todos os tempos.',
+            bpmDefault: 66,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildOrnamentStickingBar(
+              CHEESE_PD_16,
+              ['ST', 'ST', 'SD', 'SD', 'ST', 'ST', 'SD', 'SD', 'ST', 'ST', 'SD', 'SD', 'ST', 'ST', 'SD', 'SD'],
+              { 0: 'flam', 4: 'flam', 8: 'flam', 12: 'flam' }
+            ),
+          },
+          {
+            id: 'm19-p3-ex3',
+            title: 'Exercício 3 (Alternado Agudo/Surdo)',
+            description: 'Cheese alternando entre tom agudo (tempos 1 e 3) e surdo (tempos 2 e 4).',
+            bpmDefault: 66,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildOrnamentStickingBar(
+              CHEESE_PD_16,
+              ['ST', 'ST', 'SD', 'SD', 'LT', 'LT', 'SD', 'SD', 'ST', 'ST', 'SD', 'SD', 'LT', 'LT', 'SD', 'SD'],
+              { 0: 'flam', 4: 'flam', 8: 'flam', 12: 'flam' }
+            ),
+          },
+          {
+            id: 'm19-p3-ex4',
+            title: 'Exercício 4 (Descida nos Tambores)',
+            description: 'Cheese descendo pelo tom agudo, médio, surdo e caixa.',
+            bpmDefault: 66,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildOrnamentStickingBar(
+              CHEESE_PD_16,
+              ['ST', 'ST', 'SD', 'SD', 'MT', 'MT', 'SD', 'SD', 'LT', 'LT', 'SD', 'SD', 'SD', 'SD', 'SD', 'SD'],
+              { 0: 'flam', 4: 'flam', 8: 'flam', 12: 'flam' }
+            ),
+          },
+          {
+            id: 'm19-p3-ex5',
+            title: 'Exercício 5 (Cheese + Drag Híbrido)',
+            description: 'Flam Cheese nos tempos 1 e 3 combinado com Drag nos tempos 2 e 4.',
+            bpmDefault: 66,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildOrnamentStickingBar(
+              CHEESE_PD_16,
+              ['ST', 'ST', 'SD', 'SD', 'LT', 'LT', 'SD', 'SD', 'MT', 'MT', 'SD', 'SD', 'LT', 'LT', 'SD', 'SD'],
+              { 0: 'flam', 4: 'drag', 8: 'flam', 12: 'drag' }
+            ),
+          },
+          {
+            id: 'm19-p3-ex6',
+            title: 'Exercício 6 (Cheese Invertido)',
+            description: 'Flam na segunda nota do paradiddle invertido abrindo para o diddle.',
+            bpmDefault: 66,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildOrnamentStickingBar(
+              INWARD_STICKING,
+              ['SD', 'ST', 'ST', 'SD', 'SD', 'LT', 'LT', 'SD', 'SD', 'MT', 'MT', 'SD', 'SD', 'LT', 'LT', 'SD'],
+              { 1: 'flam', 5: 'flam', 9: 'flam', 13: 'flam' }
+            ),
+          },
+          {
+            id: 'm19-p3-ex7',
+            title: 'Exercício 7 (Cheese + Simples nos Tambores)',
+            description: 'Cheese na caixa e acentos dos toques simples finais nos tambores.',
+            bpmDefault: 66,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildOrnamentStickingBar(
+              CHEESE_PD_16,
+              ['SD', 'SD', 'ST', 'MT', 'SD', 'SD', 'LT', 'ST', 'SD', 'SD', 'MT', 'LT', 'SD', 'SD', 'ST', 'LT'],
+              { 0: 'flam', 4: 'flam', 8: 'flam', 12: 'flam' }
+            ),
+          },
+          {
+            id: 'm19-p3-ex8',
+            title: 'Exercício 8 (Cheese com Bumbo 1 e 3)',
+            description: 'Bumbo apoiando os tempos 1 e 3 sob o Cheese Paradiddle.',
+            bpmDefault: 66,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildOrnamentStickingBar(
+              CHEESE_PD_16,
+              ['ST', 'ST', 'SD', 'MT', 'LT', 'LT', 'SD', 'SD', 'MT', 'MT', 'SD', 'LT', 'ST', 'ST', 'SD', 'SD'],
+              { 0: 'flam', 4: 'flam', 8: 'flam', 12: 'flam' },
+              [0, 8]
+            ),
+          },
+          {
+            id: 'm19-p3-ex9',
+            title: 'Exercício 9 (Cheese em 6+6+4)',
+            description: 'Cheese aplicado aos três blocos de 6+6+4 em semicolcheias.',
+            bpmDefault: 66,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildOrnamentStickingBar(
+              PARADIDDLE_DIDDLE_16,
+              ['ST', 'SD', 'MT', 'MT', 'SD', 'SD', 'LT', 'SD', 'ST', 'ST', 'SD', 'SD', 'MT', 'LT', 'ST', 'SD'],
+              { 0: 'flam', 6: 'flam', 12: 'flam' }
+            ),
+          },
+          {
+            id: 'm19-p3-ex10',
+            title: 'Exercício 10 (Drumline Final)',
+            description: 'Desafio final de drumline combinando Cheese, flams, tambores e bumbo nos 4 tempos.',
+            bpmDefault: 66,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildOrnamentStickingBar(
+              CHEESE_PD_16,
+              ['LT', 'LT', 'ST', 'MT', 'ST', 'ST', 'LT', 'SD', 'MT', 'MT', 'ST', 'LT', 'LT', 'LT', 'ST', 'SD'],
+              { 0: 'flam', 4: 'flam', 8: 'flam', 12: 'flam' },
+              [0, 4, 8, 12]
+            ),
+          },
+        ],
+      },
+    ],
+  },
+  // =========================================================================
+  // MÓDULO 20: GOSPEL CHOPS AVANÇADO — SEMICOLCHEIAS & FUSAS
+  // =========================================================================
+  {
+    id: 'modulo-20-gospel-chops-semicolcheias-fusas',
+    title: 'Módulo 20: Gospel Chops Avançado (Semicolcheias & Fusas)',
+    shortTitle: 'Módulo 20',
+    accentColor: 'orange',
+    sections: [
+      {
+        id: 'mod20-parte1',
+        shortTitle: 'Parte 1 (Semi + Fusas)',
+        title: 'Parte 1: Semicolcheias & Fusas (Mão + Bumbo)',
+        subtitle: 'Alternância de Semicolcheias (2ª Barra) e Fusas (3ª Barra)',
+        description:
+          'Domine a transição instantânea entre semicolcheias e fusas (dobro da velocidade)! Os blocos marcados com três barras na partitura são tocados em fusas reais.',
+        accentColor: 'orange',
+        bracketGroupSize: 4,
+        legendMode: 'toms4',
+        showMediumTomLegend: true,
+        exercises: [
+          {
+            id: 'm20-p1-ex1',
+            title: 'Exercício 1',
+            description: 'Tempos 1-2 em semicolcheias e tempos 3-4 disparando em fusas mão-bumbo.',
+            bpmDefault: 64,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildFusaChopsBar(
+              ['R', 'L', 'R', 'R', 'L', 'R', 'L', 'L', 'R', 'L', 'R', 'R', 'L', 'R', 'L', 'L'],
+              ['ST', 'SD', 'SD', 'BD', 'MT', 'SD', 'SD', 'BD', 'LT', 'SD', 'BD', 'BD', 'ST', 'LT', 'BD', 'BD'],
+              [2, 3],
+              [0, 4, 8, 12]
+            ),
+          },
+          {
+            id: 'm20-p1-ex2',
+            title: 'Exercício 2',
+            description: 'Alternância rápida: tempo 1 semicolcheia, tempo 2 fusa, tempo 3 semicolcheia, tempo 4 fusa.',
+            bpmDefault: 64,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildFusaChopsBar(
+              ['R', 'L', 'R', 'R', 'L', 'R', 'L', 'L', 'R', 'L', 'R', 'R', 'L', 'R', 'L', 'L'],
+              ['ST', 'SD', 'BD', 'BD', 'MT', 'SD', 'LT', 'BD', 'ST', 'SD', 'BD', 'BD', 'LT', 'MT', 'ST', 'BD'],
+              [1, 3],
+              [0, 4, 8, 12]
+            ),
+          },
+          {
+            id: 'm20-p1-ex3',
+            title: 'Exercício 3',
+            description: 'Explosão de fusas no último bloco fechando com R L K K.',
+            bpmDefault: 64,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildFusaChopsBar(
+              INWARD_STICKING,
+              ['ST', 'SD', 'SD', 'BD', 'MT', 'SD', 'BD', 'BD', 'LT', 'SD', 'SD', 'BD', 'ST', 'MT', 'BD', 'BD'],
+              [3],
+              [0, 4, 8, 12]
+            ),
+          },
+          {
+            id: 'm20-p1-ex4',
+            title: 'Exercício 4',
+            description: 'Fusa no tempo 2 (mão-pé) seguida de abertura melódica em semicolcheias.',
+            bpmDefault: 64,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildFusaChopsBar(
+              REVERSE_STICKING,
+              ['SD', 'SD', 'ST', 'BD', 'MT', 'SD', 'BD', 'BD', 'LT', 'LT', 'SD', 'BD', 'ST', 'MT', 'LT', 'BD'],
+              [1],
+              [2, 4, 8, 12]
+            ),
+          },
+          {
+            id: 'm20-p1-ex5',
+            title: 'Exercício 5',
+            description: 'Tempos 1 e 4 em semicolcheias; miolo (tempos 2 e 3) inteiro em fusas.',
+            bpmDefault: 64,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildFusaChopsBar(
+              HYBRID_16,
+              ['ST', 'SD', 'SD', 'BD', 'MT', 'SD', 'BD', 'BD', 'LT', 'SD', 'BD', 'BD', 'ST', 'MT', 'LT', 'BD'],
+              [1, 2],
+              [0, 4, 8, 12]
+            ),
+          },
+          {
+            id: 'm20-p1-ex6',
+            title: 'Exercício 6',
+            description: 'Paradiddle-diddle com bloco final acelerado em fusas entre tambores e bumbo.',
+            bpmDefault: 64,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildFusaChopsBar(
+              PARADIDDLE_DIDDLE_16,
+              ['ST', 'SD', 'MT', 'SD', 'BD', 'BD', 'LT', 'SD', 'ST', 'SD', 'BD', 'BD', 'MT', 'LT', 'ST', 'BD'],
+              [3],
+              [0, 6, 12]
+            ),
+          },
+          {
+            id: 'm20-p1-ex7',
+            title: 'Exercício 7',
+            description: 'Inversão: começa em fusas nos dois primeiros tempos e resolve em semicolcheias pesadas.',
+            bpmDefault: 64,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildFusaChopsBar(
+              ['R', 'L', 'R', 'R', 'L', 'R', 'L', 'L', 'R', 'L', 'R', 'R', 'L', 'R', 'L', 'L'],
+              ['ST', 'SD', 'BD', 'BD', 'MT', 'SD', 'BD', 'BD', 'LT', 'SD', 'SD', 'BD', 'ST', 'LT', 'SD', 'BD'],
+              [0, 1],
+              [0, 4, 8, 12]
+            ),
+          },
+          {
+            id: 'm20-p1-ex8',
+            title: 'Exercício 8',
+            description: 'Double Paradiddle-diddle com fusas no segundo bloco de 8 notas.',
+            bpmDefault: 64,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildFusaChopsBar(
+              DOUBLE_PD_DIDDLE_16,
+              ['ST', 'MT', 'SD', 'SD', 'BD', 'BD', 'LT', 'SD', 'ST', 'SD', 'MT', 'SD', 'BD', 'BD', 'LT', 'BD'],
+              [2, 3],
+              [0, 6, 8, 14]
+            ),
+          },
+          {
+            id: 'm20-p1-ex9',
+            title: 'Exercício 9',
+            description: 'Subida do surdo ao tom agudo alternando semicolcheias e fusas com bumbo duplo.',
+            bpmDefault: 64,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildFusaChopsBar(
+              OUTWARD_STICKING,
+              ['LT', 'SD', 'BD', 'ST', 'MT', 'SD', 'BD', 'BD', 'ST', 'SD', 'BD', 'LT', 'MT', 'ST', 'BD', 'BD'],
+              [1, 3],
+              [0, 4, 8, 12]
+            ),
+          },
+          {
+            id: 'm20-p1-ex10',
+            title: 'Exercício 10',
+            description: 'Frase completa de Semicolcheias & Fusas combinando todos os tambores.',
+            bpmDefault: 64,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildFusaChopsBar(
+              PARADIDDLE_DIDDLE_16,
+              ['ST', 'LT', 'BD', 'BD', 'MT', 'SD', 'ST', 'BD', 'LT', 'SD', 'BD', 'BD', 'ST', 'MT', 'LT', 'BD'],
+              [0, 2, 3],
+              [0, 6, 12]
+            ),
+          },
+        ],
+      },
+      {
+        id: 'mod20-parte2',
+        shortTitle: 'Parte 2 (Fusas Puras)',
+        title: 'Parte 2: Explosões Contínuas em Fusas (32nd Notes)',
+        subtitle: 'Fraseados Lineares de Alta Velocidade (Mãos + Bumbo Duplo)',
+        description:
+          'Todos os 4 tempos em fusas! Pratique devagar no metrônomo para limpar a articulação entre caixa, tom agudo, tom médio, surdo e dois bumbos.',
+        accentColor: 'orange',
+        bracketGroupSize: 4,
+        legendMode: 'toms4',
+        showMediumTomLegend: true,
+        exercises: [
+          {
+            id: 'm20-p2-ex1',
+            title: 'Exercício 1',
+            description: 'Fusas contínuas em R L K K descendo do tom agudo ao surdo.',
+            bpmDefault: 56,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildFusaChopsBar(
+              ['R', 'L', 'R', 'R', 'L', 'R', 'L', 'L', 'R', 'L', 'R', 'R', 'L', 'R', 'L', 'L'],
+              ['ST', 'SD', 'BD', 'BD', 'MT', 'SD', 'BD', 'BD', 'LT', 'SD', 'BD', 'BD', 'LT', 'LT', 'BD', 'BD'],
+              [0, 1, 2, 3],
+              [0, 4, 8, 12]
+            ),
+          },
+          {
+            id: 'm20-p2-ex2',
+            title: 'Exercício 2',
+            description: 'Fusas em R K R R  L K L L mantendo a clareza de cada golpe.',
+            bpmDefault: 56,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildFusaChopsBar(
+              ['R', 'L', 'R', 'R', 'L', 'R', 'L', 'L', 'R', 'L', 'R', 'R', 'L', 'R', 'L', 'L'],
+              ['ST', 'BD', 'SD', 'SD', 'MT', 'BD', 'SD', 'SD', 'LT', 'BD', 'SD', 'SD', 'ST', 'BD', 'LT', 'SD'],
+              [0, 1, 2, 3],
+              [0, 4, 8, 12]
+            ),
+          },
+          {
+            id: 'm20-p2-ex3',
+            title: 'Exercício 3',
+            description: 'Fusas com Paradiddle Invertido e bumbos no contratempo.',
+            bpmDefault: 56,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildFusaChopsBar(
+              INWARD_STICKING,
+              ['ST', 'SD', 'SD', 'BD', 'MT', 'SD', 'BD', 'BD', 'LT', 'SD', 'SD', 'BD', 'ST', 'MT', 'LT', 'BD'],
+              [0, 1, 2, 3],
+              [0, 4, 8, 12]
+            ),
+          },
+          {
+            id: 'm20-p2-ex4',
+            title: 'Exercício 4',
+            description: 'Fusas em 6+6+4 (Paradiddle-diddle) com dois bumbos ao final de cada bloco de 6.',
+            bpmDefault: 56,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildFusaChopsBar(
+              PARADIDDLE_DIDDLE_16,
+              ['ST', 'SD', 'MT', 'SD', 'BD', 'BD', 'LT', 'SD', 'ST', 'SD', 'BD', 'BD', 'MT', 'LT', 'SD', 'BD'],
+              [0, 1, 2, 3],
+              [0, 6, 12]
+            ),
+          },
+          {
+            id: 'm20-p2-ex5',
+            title: 'Exercício 5',
+            description: 'Subida rápida em fusas do surdo até o tom agudo.',
+            bpmDefault: 56,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildFusaChopsBar(
+              ['R', 'L', 'R', 'R', 'L', 'R', 'L', 'L', 'R', 'L', 'R', 'R', 'L', 'R', 'L', 'L'],
+              ['LT', 'SD', 'BD', 'BD', 'MT', 'SD', 'BD', 'BD', 'ST', 'SD', 'BD', 'BD', 'ST', 'MT', 'LT', 'SD'],
+              [0, 1, 2, 3],
+              [0, 4, 8, 12]
+            ),
+          },
+          {
+            id: 'm20-p2-ex6',
+            title: 'Exercício 6',
+            description: 'Fusas com Paradiddle Reverso destacando acentos no terceiro golpe.',
+            bpmDefault: 56,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildFusaChopsBar(
+              REVERSE_STICKING,
+              ['SD', 'SD', 'ST', 'BD', 'SD', 'SD', 'MT', 'BD', 'SD', 'SD', 'LT', 'BD', 'ST', 'ST', 'LT', 'BD'],
+              [0, 1, 2, 3],
+              [2, 6, 10, 12]
+            ),
+          },
+          {
+            id: 'm20-p2-ex7',
+            title: 'Exercício 7',
+            description: 'Fusas híbridas alternando caixa seca e explosões no tom agudo e surdo.',
+            bpmDefault: 56,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildFusaChopsBar(
+              HYBRID_16,
+              ['SD', 'SD', 'BD', 'BD', 'ST', 'SD', 'BD', 'BD', 'LT', 'SD', 'MT', 'SD', 'ST', 'LT', 'BD', 'BD'],
+              [0, 1, 2, 3],
+              [4, 8, 12]
+            ),
+          },
+          {
+            id: 'm20-p2-ex8',
+            title: 'Exercício 8',
+            description: 'Fusas em Double Paradiddle-diddle com dois bumbos centrais.',
+            bpmDefault: 56,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildFusaChopsBar(
+              DOUBLE_PD_DIDDLE_16,
+              ['ST', 'MT', 'SD', 'SD', 'BD', 'BD', 'LT', 'SD', 'ST', 'MT', 'SD', 'SD', 'BD', 'BD', 'LT', 'SD'],
+              [0, 1, 2, 3],
+              [0, 6, 8, 14]
+            ),
+          },
+          {
+            id: 'm20-p2-ex9',
+            title: 'Exercício 9',
+            description: 'Fusas em zigue-zague pelos tambores com resposta contínua de bumbo.',
+            bpmDefault: 56,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildFusaChopsBar(
+              OUTWARD_STICKING,
+              ['ST', 'BD', 'LT', 'SD', 'MT', 'BD', 'ST', 'SD', 'LT', 'BD', 'MT', 'SD', 'ST', 'LT', 'BD', 'BD'],
+              [0, 1, 2, 3],
+              [0, 4, 8, 12]
+            ),
+          },
+          {
+            id: 'm20-p2-ex10',
+            title: 'Exercício 10',
+            description: 'Maratona final de fusas Gospel Chops usando todo o kit.',
+            bpmDefault: 56,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildFusaChopsBar(
+              PARADIDDLE_DIDDLE_16,
+              ['ST', 'LT', 'MT', 'SD', 'BD', 'BD', 'ST', 'LT', 'MT', 'SD', 'BD', 'BD', 'LT', 'MT', 'ST', 'BD'],
+              [0, 1, 2, 3],
+              [0, 6, 12]
+            ),
+          },
+        ],
+      },
+      {
+        id: 'mod20-parte3',
+        shortTitle: 'Parte 3 (Viradas Fusas)',
+        title: 'Parte 3: Viradas Gospel Chops com Fusas no Rock',
+        subtitle: '3 compassos de Levada + 1 compasso de Virada (Semicolcheias & Fusas)',
+        description:
+          'Aplique as explosões de semicolcheias e fusas dentro de uma levada real! Toque 3 compassos sólidos e dispare a virada com fusas no 4º compasso.',
+        accentColor: 'orange',
+        isFillExercise: true,
+        fillIntroMode: 'rock',
+        bracketGroupSize: 4,
+        legendMode: 'toms4',
+        showMediumTomLegend: true,
+        exercises: [
+          {
+            id: 'm20-p3-ex1',
+            title: 'Exercício 1 (Final em Fusa)',
+            description: 'Virada começando em semicolcheias e acelerando para fusas nos tempos 3 e 4.',
+            bpmDefault: 70,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildFusaRockFillBar(
+              ['R', 'L', 'R', 'R', 'L', 'R', 'L', 'L', 'R', 'L', 'R', 'R', 'L', 'R', 'L', 'L'],
+              ['ST', 'SD', 'SD', 'BD', 'MT', 'SD', 'SD', 'BD', 'LT', 'SD', 'BD', 'BD', 'ST', 'LT', 'BD', 'BD'],
+              [2, 3],
+              [0, 4, 8, 12]
+            ),
+          },
+          {
+            id: 'm20-p3-ex2',
+            title: 'Exercício 2 (R L K K em Fusas)',
+            description: 'Virada inteira em fusas com R L K K descendo pelos tambores.',
+            bpmDefault: 68,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildFusaRockFillBar(
+              ['R', 'L', 'R', 'R', 'L', 'R', 'L', 'L', 'R', 'L', 'R', 'R', 'L', 'R', 'L', 'L'],
+              ['ST', 'SD', 'BD', 'BD', 'MT', 'SD', 'BD', 'BD', 'LT', 'SD', 'BD', 'BD', 'LT', 'LT', 'BD', 'BD'],
+              [0, 1, 2, 3],
+              [0, 4, 8, 12]
+            ),
+          },
+          {
+            id: 'm20-p3-ex3',
+            title: 'Exercício 3 (6+6+4 com Fusas)',
+            description: 'Virada em 6+6+4 acelerando para fusas no último bloco.',
+            bpmDefault: 70,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildFusaRockFillBar(
+              PARADIDDLE_DIDDLE_16,
+              ['ST', 'SD', 'MT', 'SD', 'BD', 'BD', 'LT', 'SD', 'ST', 'SD', 'BD', 'BD', 'MT', 'LT', 'ST', 'BD'],
+              [3],
+              [0, 6, 12]
+            ),
+          },
+          {
+            id: 'm20-p3-ex4',
+            title: 'Exercício 4 (Inward Fusas)',
+            description: 'Virada com Paradiddle Invertido e fusas no miolo do compasso.',
+            bpmDefault: 70,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildFusaRockFillBar(
+              INWARD_STICKING,
+              ['ST', 'SD', 'SD', 'BD', 'MT', 'SD', 'BD', 'BD', 'LT', 'SD', 'BD', 'BD', 'ST', 'MT', 'LT', 'SD'],
+              [1, 2],
+              [0, 4, 8, 12]
+            ),
+          },
+          {
+            id: 'm20-p3-ex5',
+            title: 'Exercício 5 (Subida em Fusas)',
+            description: 'Virada ascendente do surdo ao tom agudo toda em fusas.',
+            bpmDefault: 68,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildFusaRockFillBar(
+              ['R', 'L', 'R', 'R', 'L', 'R', 'L', 'L', 'R', 'L', 'R', 'R', 'L', 'R', 'L', 'L'],
+              ['LT', 'SD', 'BD', 'BD', 'MT', 'SD', 'BD', 'BD', 'ST', 'SD', 'BD', 'BD', 'ST', 'MT', 'LT', 'SD'],
+              [0, 1, 2, 3],
+              [0, 4, 8, 12]
+            ),
+          },
+          {
+            id: 'm20-p3-ex6',
+            title: 'Exercício 6 (Alternância 1x/2x)',
+            description: 'Virada alternando tempos em semicolcheia e tempos em fusa.',
+            bpmDefault: 70,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildFusaRockFillBar(
+              HYBRID_16,
+              ['ST', 'SD', 'BD', 'BD', 'MT', 'SD', 'LT', 'BD', 'ST', 'SD', 'BD', 'BD', 'LT', 'MT', 'ST', 'BD'],
+              [1, 3],
+              [0, 4, 8, 12]
+            ),
+          },
+          {
+            id: 'm20-p3-ex7',
+            title: 'Exercício 7 (Reverso Fusas)',
+            description: 'Virada com Paradiddle Reverso em fusas destacando os tambores.',
+            bpmDefault: 68,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildFusaRockFillBar(
+              REVERSE_STICKING,
+              ['ST', 'ST', 'SD', 'BD', 'MT', 'MT', 'SD', 'BD', 'LT', 'LT', 'SD', 'BD', 'ST', 'LT', 'BD', 'BD'],
+              [0, 1, 2, 3],
+              [0, 4, 8, 12]
+            ),
+          },
+          {
+            id: 'm20-p3-ex8',
+            title: 'Exercício 8 (Double PD-Diddle Fusas)',
+            description: 'Virada com Double Paradiddle-diddle dobrando a velocidade nos tempos 3 e 4.',
+            bpmDefault: 70,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildFusaRockFillBar(
+              DOUBLE_PD_DIDDLE_16,
+              ['ST', 'MT', 'SD', 'SD', 'BD', 'BD', 'LT', 'SD', 'ST', 'MT', 'SD', 'SD', 'BD', 'BD', 'LT', 'SD'],
+              [2, 3],
+              [0, 6, 8, 14]
+            ),
+          },
+          {
+            id: 'm20-p3-ex9',
+            title: 'Exercício 9 (Zigue-Zague Fusas)',
+            description: 'Virada em zigue-zague entre tom agudo, surdo e bumbo duplo em fusas.',
+            bpmDefault: 68,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildFusaRockFillBar(
+              OUTWARD_STICKING,
+              ['ST', 'BD', 'LT', 'SD', 'BD', 'BD', 'MT', 'BD', 'ST', 'SD', 'BD', 'BD', 'LT', 'MT', 'ST', 'SD'],
+              [0, 1, 2, 3],
+              [0, 4, 8, 12]
+            ),
+          },
+          {
+            id: 'm20-p3-ex10',
+            title: 'Exercício 10 (Grand Finale Gospel Fusas)',
+            description: 'Virada final suprema unindo semicolcheias, fusas, bumbo duplo e todos os tambores.',
+            bpmDefault: 70,
+            subdivision: 4,
+            beatsPerBar: 4,
+            difficulty: 'Avançado',
+            pattern: buildFusaRockFillBar(
+              PARADIDDLE_DIDDLE_16,
+              ['ST', 'LT', 'MT', 'SD', 'BD', 'BD', 'ST', 'MT', 'LT', 'SD', 'BD', 'BD', 'LT', 'LT', 'ST', 'SD'],
+              [0, 1, 2, 3],
+              [0, 6, 12]
             ),
           },
         ],
