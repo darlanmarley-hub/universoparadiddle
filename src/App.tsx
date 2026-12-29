@@ -527,12 +527,20 @@ export function App() {
       <LoginScreen
         initialMode="update-password"
         onPasswordUpdated={() => setIsPasswordRecovery(false)}
+        language={language}
+        onLanguageChange={setLanguage}
       />
     );
   }
 
   if (!authUser) {
-    return <LoginScreen accessNotice={accessNotice} />;
+    return (
+      <LoginScreen
+        accessNotice={accessNotice}
+        language={language}
+        onLanguageChange={setLanguage}
+      />
+    );
   }
 
   if (sessionPausedByOtherDevice) {
