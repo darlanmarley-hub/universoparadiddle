@@ -52,6 +52,8 @@ export function App() {
   const [isPasswordRecovery, setIsPasswordRecovery] = useState<boolean>(false);
   const [subscription, setSubscription] = useState<CloudSubscription | null>(null);
   const [accessNotice, setAccessNotice] = useState<string | null>(null);
+  const [sessionPausedByOtherDevice, setSessionPausedByOtherDevice] = useState<boolean>(false);
+  const [reconnecting, setReconnecting] = useState<boolean>(false);
   const [activeModuleId, setActiveModuleId] = useState<string>(MODULES[0].id);
   const activeModule = useMemo(
     () => MODULES.find((m) => m.id === activeModuleId) ?? MODULES[0],
@@ -404,14 +406,12 @@ export function App() {
     const checkSession = async () => {
       const stillActive = await isCurrentSessionStillActive(authUser.id);
       if (!active || stillActive) return;
-      setAccessNotice(
-        'Sua conta foi acessada em outro dispositivo. Faça login novamente.'
-      );
-      await supabase.auth.signOut();
-      if (active) {
-        setAuthUser(null);
-      }
+      drumEngine.stop();
+      setIsPlaying(false);
+      setSessionPausedByOtherDevice(true);
     };
+
+    void checkSession();
 
     const interval = window.setInterval(() => {
       void checkSession();
@@ -419,12 +419,19 @@ export function App() {
     const onFocus = () => {
       void checkSession();
     };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        void checkSession();
+      }
+    };
     window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onVisibilityChange);
 
     return () => {
       active = false;
       window.clearInterval(interval);
       window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
     };
   }, [authUser]);
 
@@ -462,6 +469,7 @@ export function App() {
       }
       if (event === 'SIGNED_IN' && session?.user) {
         setAccessNotice(null);
+        setSessionPausedByOtherDevice(false);
         void claimSingleActiveSession(session.user.id, true);
       }
     });
@@ -478,8 +486,20 @@ export function App() {
     setIsPlaying(false);
     setProfileModalOpen(false);
     setAccessNotice(null);
+    setSessionPausedByOtherDevice(false);
     await supabase.auth.signOut();
     setAuthUser(null);
+  };
+
+  const handleReconnectThisDevice = async () => {
+    if (!authUser || reconnecting) return;
+    setReconnecting(true);
+    try {
+      await claimSingleActiveSession(authUser.id, true);
+      setSessionPausedByOtherDevice(false);
+    } finally {
+      setReconnecting(false);
+    }
   };
 
   if (authLoading) {
@@ -501,6 +521,49 @@ export function App() {
 
   if (!authUser) {
     return <LoginScreen accessNotice={accessNotice} />;
+  }
+
+  if (sessionPausedByOtherDevice) {
+    return (
+      <div className="login-page">
+        <div className="login-card">
+          <div className="login-brand">
+            <img
+              src="/logo-universo-paradiddle.png"
+              alt="Universo Paradiddle"
+              className="login-logo-img"
+            />
+            <h1 className="login-title">Universo Paradiddle</h1>
+            <p className="login-subtitle">
+              Sua conta foi acessada em outro dispositivo. Clique abaixo para
+              reconectar aqui com 1 clique e continuar de onde parou.
+            </p>
+          </div>
+
+          <div className="login-form">
+            <button
+              type="button"
+              className="login-submit-btn"
+              onClick={handleReconnectThisDevice}
+              disabled={reconnecting}
+            >
+              {reconnecting ? 'Reconectando...' : 'Conectar novamente'}
+            </button>
+          </div>
+
+          <div className="login-links-row">
+            <button
+              type="button"
+              className="login-link-btn"
+              onClick={handleLogout}
+              disabled={reconnecting}
+            >
+              Sair da conta
+            </button>
+          </div>
+        </div>
+      </div>
+    );
   }
 
   return (
