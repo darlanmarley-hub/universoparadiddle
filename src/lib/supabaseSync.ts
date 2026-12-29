@@ -1,9 +1,19 @@
 import { supabase } from './supabase';
 
+export interface CloudPreferences {
+  handedness?: 'destro' | 'canhoto';
+  activeModuleId?: string;
+  activeSectionId?: string;
+  activeExerciseId?: string;
+  kitId?: string;
+  hideInstallCallout?: boolean;
+}
+
 export interface CloudProfile {
   display_name: string;
   avatar_url: string | null;
   language?: 'pt' | 'en' | 'es' | 'it';
+  preferences?: CloudPreferences;
 }
 
 export interface CloudSubscription {
@@ -20,12 +30,21 @@ export interface CloudState {
 
 export async function fetchCloudState(userId: string): Promise<CloudState | null> {
   try {
-    const [profileRes, progressRes, subRes] = await Promise.all([
-      supabase
+    let profileRes = await supabase
+      .from('profiles')
+      .select('display_name, avatar_url, language, preferences')
+      .eq('id', userId)
+      .maybeSingle();
+
+    if (profileRes.error && /preferences/i.test(profileRes.error.message || '')) {
+      profileRes = (await supabase
         .from('profiles')
         .select('display_name, avatar_url, language')
         .eq('id', userId)
-        .maybeSingle(),
+        .maybeSingle()) as typeof profileRes;
+    }
+
+    const [progressRes, subRes] = await Promise.all([
       supabase.from('user_progress').select('item_key').eq('user_id', userId),
       supabase
         .from('user_plans')
@@ -44,6 +63,7 @@ export async function fetchCloudState(userId: string): Promise<CloudState | null
             display_name: (profileRes.data.display_name as string) ?? 'Perfil',
             avatar_url: (profileRes.data.avatar_url as string | null) ?? null,
             language: (profileRes.data.language as 'pt' | 'en' | 'es' | 'it') || 'pt',
+            preferences: (profileRes.data.preferences as CloudPreferences | null) ?? undefined,
           }
         : null,
       subscription: subRes.data
@@ -136,18 +156,28 @@ export async function isCurrentSessionStillActive(userId: string): Promise<boole
 export async function upsertCloudProfile(
   userId: string,
   patch: Partial<CloudProfile>
-): Promise<void> {
+): Promise<boolean> {
   try {
-    await supabase.from('profiles').upsert(
-      {
-        id: userId,
-        ...patch,
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: 'id' }
-    );
+    const payload = {
+      id: userId,
+      ...patch,
+      updated_at: new Date().toISOString(),
+    };
+    const { error } = await supabase
+      .from('profiles')
+      .upsert(payload, { onConflict: 'id' });
+
+    if (error && patch.preferences !== undefined && /preferences/i.test(error.message || '')) {
+      const { preferences: _omit, ...rest } = patch;
+      if (Object.keys(rest).length === 0) return true;
+      const retry = await supabase
+        .from('profiles')
+        .upsert({ id: userId, ...rest, updated_at: new Date().toISOString() }, { onConflict: 'id' });
+      return !retry.error;
+    }
+    return !error;
   } catch {
-    // Non-blocking
+    return false;
   }
 }
 
@@ -155,38 +185,41 @@ export async function setCloudProgressItem(
   userId: string,
   itemKey: string,
   completed: boolean
-): Promise<void> {
+): Promise<boolean> {
   try {
     if (completed) {
-      await supabase
+      const { error } = await supabase
         .from('user_progress')
         .upsert(
           { user_id: userId, item_key: itemKey },
-          { onConflict: 'user_id,item_key' }
+          { onConflict: 'user_id,item_key', ignoreDuplicates: true }
         );
+      return !error;
     } else {
-      await supabase
+      const { error } = await supabase
         .from('user_progress')
         .delete()
         .eq('user_id', userId)
         .eq('item_key', itemKey);
+      return !error;
     }
   } catch {
-    // Non-blocking
+    return false;
   }
 }
 
 export async function mergeLocalProgressIntoCloud(
   userId: string,
   localDone: string[]
-): Promise<void> {
-  if (localDone.length === 0) return;
+): Promise<boolean> {
+  if (localDone.length === 0) return true;
   try {
-    await supabase.from('user_progress').upsert(
+    const { error } = await supabase.from('user_progress').upsert(
       localDone.map((item_key) => ({ user_id: userId, item_key })),
-      { onConflict: 'user_id,item_key' }
+      { onConflict: 'user_id,item_key', ignoreDuplicates: true }
     );
+    return !error;
   } catch {
-    // Non-blocking
+    return false;
   }
 }

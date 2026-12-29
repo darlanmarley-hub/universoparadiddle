@@ -8,6 +8,7 @@ import {
   Crown,
   Info,
   Lightbulb,
+  Loader2,
   LogOut,
   Menu,
   Minus,
@@ -16,6 +17,7 @@ import {
   Play,
   Plus,
   Share,
+  ShieldCheck,
   Smartphone,
   Sparkles,
   Trash2,
@@ -56,6 +58,8 @@ export function App() {
   const [accessNotice, setAccessNotice] = useState<string | null>(null);
   const [sessionPausedByOtherDevice, setSessionPausedByOtherDevice] = useState<boolean>(false);
   const [reconnecting, setReconnecting] = useState<boolean>(false);
+  const [cloudSyncStatus, setCloudSyncStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+  const cloudHydratedRef = useRef<boolean>(false);
   const [activeModuleId, setActiveModuleId] = useState<string>(MODULES[0].id);
   const activeModule = useMemo(
     () => MODULES.find((m) => m.id === activeModuleId) ?? MODULES[0],
@@ -183,7 +187,14 @@ export function App() {
         const sx = (img.width - minDim) / 2;
         const sy = (img.height - minDim) / 2;
         ctx.drawImage(img, sx, sy, minDim, minDim, 0, 0, size, size);
-        setProfilePhoto(canvas.toDataURL('image/jpeg', 0.85));
+        const photoData = canvas.toDataURL('image/jpeg', 0.85);
+        setProfilePhoto(photoData);
+        if (authUser) {
+          setCloudSyncStatus('saving');
+          void upsertCloudProfile(authUser.id, { avatar_url: photoData }).then((ok) => {
+            setCloudSyncStatus(ok ? 'saved' : 'error');
+          });
+        }
       };
       if (typeof reader.result === 'string') {
         img.src = reader.result;
@@ -320,7 +331,10 @@ export function App() {
         ? prev.filter((id) => id !== exerciseId)
         : [...prev, exerciseId];
       if (authUser) {
-        void setCloudProgressItem(authUser.id, exerciseId, !exists);
+        setCloudSyncStatus('saving');
+        void setCloudProgressItem(authUser.id, exerciseId, !exists).then((ok) => {
+          setCloudSyncStatus(ok ? 'saved' : 'error');
+        });
       }
       return next;
     });
@@ -402,6 +416,32 @@ export function App() {
       if (cloud.profile?.avatar_url) {
         setProfilePhoto(cloud.profile.avatar_url);
       }
+      if (cloud.profile?.language === 'en' || cloud.profile?.language === 'pt') {
+        setLanguage(cloud.profile.language);
+      }
+      const prefs = cloud.profile?.preferences;
+      if (prefs) {
+        if (prefs.handedness === 'destro' || prefs.handedness === 'canhoto') {
+          setHandedness(prefs.handedness);
+        }
+        if (prefs.kitId && DRUM_KITS.some((k) => k.id === prefs.kitId)) {
+          setKitId(prefs.kitId as DrumKitId);
+        }
+        if (typeof prefs.hideInstallCallout === 'boolean') {
+          setShowInstallCallout(!prefs.hideInstallCallout);
+        }
+        if (prefs.activeModuleId && prefs.activeSectionId && prefs.activeExerciseId) {
+          const foundMod = MODULES.find((m) => m.id === prefs.activeModuleId);
+          const foundSec = foundMod?.sections.find((s) => s.id === prefs.activeSectionId);
+          const foundEx = foundSec?.exercises.find((e) => e.id === prefs.activeExerciseId);
+          if (foundMod && foundSec && foundEx) {
+            setActiveModuleId(foundMod.id);
+            setActiveSectionId(foundSec.id);
+            setActiveExerciseId(foundEx.id);
+            setBpm(foundEx.bpmDefault);
+          }
+        }
+      }
 
       const merged = Array.from(new Set([...completedIds, ...cloud.doneKeys]));
       if (merged.length !== completedIds.length) {
@@ -409,8 +449,12 @@ export function App() {
       }
       const missingInCloud = completedIds.filter((id) => !cloud.doneKeys.includes(id));
       if (missingInCloud.length > 0) {
-        void mergeLocalProgressIntoCloud(authUser.id, missingInCloud);
+        const ok = await mergeLocalProgressIntoCloud(authUser.id, missingInCloud);
+        if (active) setCloudSyncStatus(ok ? 'saved' : 'error');
+      } else if (active) {
+        setCloudSyncStatus('saved');
       }
+      cloudHydratedRef.current = true;
     };
 
     void syncCloud();
@@ -493,12 +537,41 @@ export function App() {
     };
   }, []);
 
+  useEffect(() => {
+    if (!authUser || !cloudHydratedRef.current) return;
+    const timer = window.setTimeout(() => {
+      setCloudSyncStatus('saving');
+      void upsertCloudProfile(authUser.id, {
+        language: language === 'en' ? 'en' : 'pt',
+        preferences: {
+          handedness,
+          kitId,
+          activeModuleId,
+          activeSectionId,
+          activeExerciseId,
+          hideInstallCallout: !showInstallCallout,
+        },
+      }).then((ok) => {
+        setCloudSyncStatus(ok ? 'saved' : 'error');
+      });
+    }, 500);
+    return () => window.clearTimeout(timer);
+  }, [authUser, language, handedness, kitId, activeModuleId, activeSectionId, activeExerciseId, showInstallCallout]);
+
   const handleLogout = async () => {
     drumEngine.stop();
     setIsPlaying(false);
     setProfileModalOpen(false);
     setAccessNotice(null);
     setSessionPausedByOtherDevice(false);
+    cloudHydratedRef.current = false;
+    setCloudSyncStatus('idle');
+    localStorage.removeItem(STORAGE_KEY_DONE);
+    localStorage.removeItem(STORAGE_KEY_PROFILE_NAME);
+    localStorage.removeItem(STORAGE_KEY_PROFILE_PHOTO);
+    setCompletedIds([]);
+    setProfileName('Perfil');
+    setProfilePhoto(null);
     await supabase.auth.signOut();
     setAuthUser(null);
   };
@@ -924,6 +997,31 @@ export function App() {
             </div>
 
             <div className="hero-actions">
+              {cloudSyncStatus !== 'idle' && (
+                <span
+                  className={`cloud-sync-pill ${cloudSyncStatus}`}
+                  title={
+                    cloudSyncStatus === 'saved'
+                      ? t.cloudSaved
+                      : cloudSyncStatus === 'saving'
+                        ? t.cloudSaving
+                        : t.cloudError
+                  }
+                >
+                  {cloudSyncStatus === 'saving' ? (
+                    <Loader2 size={13} className="spin" />
+                  ) : (
+                    <ShieldCheck size={13} />
+                  )}
+                  <span>
+                    {cloudSyncStatus === 'saving'
+                      ? t.cloudSaving
+                      : cloudSyncStatus === 'saved'
+                        ? t.cloudSaved
+                        : t.cloudError}
+                  </span>
+                </span>
+              )}
               <button
                 type="button"
                 className={`done-toggle ${isDone ? 'done' : ''}`}
@@ -1274,7 +1372,15 @@ export function App() {
                     <button
                       type="button"
                       className="photo-btn remove"
-                      onClick={() => setProfilePhoto(null)}
+                      onClick={() => {
+                        setProfilePhoto(null);
+                        if (authUser) {
+                          setCloudSyncStatus('saving');
+                          void upsertCloudProfile(authUser.id, { avatar_url: null }).then((ok) => {
+                            setCloudSyncStatus(ok ? 'saved' : 'error');
+                          });
+                        }
+                      }}
                       title={t.removePhoto}
                     >
                       <Trash2 size={14} />
