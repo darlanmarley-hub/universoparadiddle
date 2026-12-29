@@ -743,44 +743,44 @@ export function App() {
           )}
 
           <div className="rail-modules-area">
-          <div className="progress-box">
-            <div className="progress-header">
-              <span>{t.progress}</span>
-              <strong>
-                {completedIds.length}/{totalExercises} ({progressPercent}%)
-              </strong>
+            <div className="progress-box">
+              <div className="progress-header">
+                <span>{t.progress}</span>
+                <strong>
+                  {completedIds.length}/{totalExercises} ({progressPercent}%)
+                </strong>
+              </div>
+              <div className="progress-track">
+                <div
+                  className="progress-fill"
+                  style={{ width: `${progressPercent}%` }}
+                />
+              </div>
             </div>
-            <div className="progress-track">
-              <div
-                className="progress-fill"
-                style={{ width: `${progressPercent}%` }}
-              />
-            </div>
-          </div>
 
-          <div className="rail-handedness-box">
-            <span className="rail-handedness-label">{t.sticking}</span>
-            <div
-              className="notation-toggle"
-              role="group"
-              aria-label="Manulação Destro ou Canhoto"
-            >
-              <button
-                type="button"
-                className={`notation-btn ${handedness === 'destro' ? 'active' : ''}`}
-                onClick={() => setHandedness('destro')}
+            <div className="rail-handedness-box">
+              <span className="rail-handedness-label">{t.sticking}</span>
+              <div
+                className="notation-toggle"
+                role="group"
+                aria-label="Manulação Destro ou Canhoto"
               >
-                {t.rightHanded}
-              </button>
-              <button
-                type="button"
-                className={`notation-btn ${handedness === 'canhoto' ? 'active' : ''}`}
-                onClick={() => setHandedness('canhoto')}
-              >
-                {t.leftHanded}
-              </button>
+                <button
+                  type="button"
+                  className={`notation-btn ${handedness === 'destro' ? 'active' : ''}`}
+                  onClick={() => setHandedness('destro')}
+                >
+                  {t.rightHanded}
+                </button>
+                <button
+                  type="button"
+                  className={`notation-btn ${handedness === 'canhoto' ? 'active' : ''}`}
+                  onClick={() => setHandedness('canhoto')}
+                >
+                  {t.leftHanded}
+                </button>
+              </div>
             </div>
-          </div>
 
             <div className="rail-section-label">{t.modules}</div>
             <div className="module-tree">
@@ -916,7 +916,7 @@ export function App() {
           {activeExercise.tips && activeExercise.tips.length > 0 && (
             <section className="tips-strip">
               <div className="tips-head">
-                <Lightbulb size={16} color="#f59e0b" />
+                <Lightbulb size={16} color="#38bdf8" />
                 {t.quickTips}
               </div>
               <ul className="tips-items">

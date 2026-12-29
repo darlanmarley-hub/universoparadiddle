@@ -305,7 +305,7 @@ function StaffSystem({
         const isActive = globalIndex === currentStep;
         const color = isActive
           ? step.hand === 'R'
-            ? '#d97706'
+            ? '#0284c7'
             : '#0891b2'
           : '#0f172a';
 
@@ -318,7 +318,7 @@ function StaffSystem({
                 r="11.5"
                 fill={
                   step.hand === 'R'
-                    ? 'rgba(245, 158, 11, 0.25)'
+                    ? 'rgba(56, 189, 248, 0.25)'
                     : 'rgba(6, 182, 212, 0.25)'
                 }
               />
@@ -884,13 +884,13 @@ function RockGrooveIntro({
       {eighthXs.map((x, idx) => {
         const stepStart = idx * 2;
         const isActive = currentStep >= stepStart && currentStep <= stepStart + 1;
-        const color = isActive ? '#d97706' : '#0f172a';
+        const color = isActive ? '#0284c7' : '#0f172a';
         const isSnare = idx === 2 || idx === 6;
 
         return (
           <g key={idx}>
             {isActive && (
-              <circle cx={x} cy={38} r="9" fill="rgba(245, 158, 11, 0.24)" />
+              <circle cx={x} cy={38} r="9" fill="rgba(56, 189, 248, 0.24)" />
             )}
             <line x1={x + 4.5} y1={38} x2={x + 4.5} y2={20} stroke={color} strokeWidth="1.4" />
             <line x1={x - 3.8} y1={34.2} x2={x + 3.8} y2={41.8} stroke={color} strokeWidth="1.7" />
@@ -951,7 +951,7 @@ function RockGrooveIntro({
         { num: '3', left: bar2Right, right: bar3Right, active: isBar3Active },
       ].map((rep) => {
         const cx = (rep.left + rep.right) / 2;
-        const col = rep.active ? '#d97706' : '#0f172a';
+        const col = rep.active ? '#0284c7' : '#0f172a';
         return (
           <g key={rep.num}>
             <text
@@ -970,7 +970,7 @@ function RockGrooveIntro({
                 width={rep.right - rep.left - 8}
                 height={44}
                 rx="6"
-                fill="rgba(245, 158, 11, 0.14)"
+                fill="rgba(56, 189, 248, 0.14)"
               />
             )}
             <line x1={cx - 9} y1={80} x2={cx + 9} y2={56} stroke={col} strokeWidth="2.4" />
@@ -1086,11 +1086,11 @@ function JazzGrooveIntro({
       {/* Ride Cymbal X notes */}
       {rideHits.map((r) => {
         const active = currentStep === r.stepIdx;
-        const col = active ? '#d97706' : '#0f172a';
+        const col = active ? '#0284c7' : '#0f172a';
         return (
           <g key={r.stepIdx}>
             {active && (
-              <circle cx={r.x} cy={38} r="9" fill="rgba(245, 158, 11, 0.24)" />
+              <circle cx={r.x} cy={38} r="9" fill="rgba(56, 189, 248, 0.24)" />
             )}
             <line x1={r.x + 4.2} y1={38} x2={r.x + 4.2} y2={20} stroke={col} strokeWidth="1.4" />
             <line x1={r.x - 3.8} y1={34.2} x2={r.x + 3.8} y2={41.8} stroke={col} strokeWidth="1.7" />
@@ -1135,7 +1135,7 @@ function JazzGrooveIntro({
         { num: '3', left: bar2Right, right: bar3Right, active: isBar3Active },
       ].map((rep) => {
         const cx = (rep.left + rep.right) / 2;
-        const col = rep.active ? '#d97706' : '#0f172a';
+        const col = rep.active ? '#0284c7' : '#0f172a';
         return (
           <g key={rep.num}>
             <text
@@ -1154,7 +1154,7 @@ function JazzGrooveIntro({
                 width={rep.right - rep.left - 8}
                 height={44}
                 rx="6"
-                fill="rgba(245, 158, 11, 0.14)"
+                fill="rgba(56, 189, 248, 0.14)"
               />
             )}
             <line x1={cx - 9} y1={80} x2={cx + 9} y2={56} stroke={col} strokeWidth="2.4" />
@@ -1246,13 +1246,13 @@ function ShuffleGrooveIntro({
 
       {noteXs.map((x, idx) => {
         const active = currentStep === idx;
-        const col = active ? '#d97706' : '#0f172a';
+        const col = active ? '#0284c7' : '#0f172a';
         const isSnare = idx === 3 || idx === 9;
         const isKick = idx === 0 || idx === 5 || idx === 6 || idx === 8 || idx === 11;
 
         return (
           <g key={idx}>
-            {active && <circle cx={x} cy={38} r="7" fill="rgba(245, 158, 11, 0.24)" />}
+            {active && <circle cx={x} cy={38} r="7" fill="rgba(56, 189, 248, 0.24)" />}
             <line x1={x + 4} y1={isSnare ? 62 : 38} x2={x + 4} y2={20} stroke={col} strokeWidth="1.2" />
             {isSnare ? (
               <ellipse cx={x} cy={62} rx="4.4" ry="3.2" transform={`rotate(-18 ${x} 62)`} fill={col} />
@@ -1296,14 +1296,14 @@ function ShuffleGrooveIntro({
         { num: '3', left: bar2Right, right: bar3Right, active: isBar3Active },
       ].map((rep) => {
         const cx = (rep.left + rep.right) / 2;
-        const col = rep.active ? '#d97706' : '#0f172a';
+        const col = rep.active ? '#0284c7' : '#0f172a';
         return (
           <g key={rep.num}>
             <text x={cx} y="36" textAnchor="middle" className="sheet-ex-num" style={{ fontSize: '13px', fill: col }}>
               {rep.num}
             </text>
             {rep.active && (
-              <rect x={rep.left + 4} y={46} width={rep.right - rep.left - 8} height={44} rx="6" fill="rgba(245, 158, 11, 0.14)" />
+              <rect x={rep.left + 4} y={46} width={rep.right - rep.left - 8} height={44} rx="6" fill="rgba(56, 189, 248, 0.14)" />
             )}
             <line x1={cx - 9} y1={80} x2={cx + 9} y2={56} stroke={col} strokeWidth="2.4" />
             <circle cx={cx - 7} cy={60} r="2.6" fill={col} />

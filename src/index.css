@@ -11,9 +11,9 @@
   --text-secondary: #94a3b8;
   --text-muted: #64748b;
 
-  --amber: #f59e0b;
-  --amber-soft: rgba(245, 158, 11, 0.14);
-  --amber-glow: rgba(245, 158, 11, 0.45);
+  --amber: #38bdf8;
+  --amber-soft: rgba(56, 189, 248, 0.14);
+  --amber-glow: rgba(56, 189, 248, 0.45);
 
   --cyan: #22d3ee;
   --cyan-soft: rgba(34, 211, 238, 0.14);
@@ -134,13 +134,13 @@ button {
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  box-shadow: 0 6px 20px rgba(245, 158, 11, 0.18);
+  box-shadow: 0 6px 20px rgba(56, 189, 248, 0.18);
 }
 
 .brand-profile-avatar {
   border-radius: 50%;
-  background: linear-gradient(135deg, rgba(245, 158, 11, 0.22), rgba(34, 211, 238, 0.22));
-  border: 1.5px solid rgba(245, 158, 11, 0.55);
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(34, 211, 238, 0.22));
+  border: 1.5px solid rgba(56, 189, 248, 0.55);
   color: var(--text-primary);
   font-size: 0.85rem;
   font-weight: 800;
@@ -188,8 +188,8 @@ button {
   gap: 7px;
   padding: 10px;
   border-radius: var(--radius-md);
-  background: rgba(245, 158, 11, 0.06);
-  border: 1px dashed rgba(245, 158, 11, 0.35);
+  background: rgba(56, 189, 248, 0.06);
+  border: 1px dashed rgba(56, 189, 248, 0.35);
   flex-shrink: 0;
 }
 
@@ -353,8 +353,8 @@ button {
   width: 38px;
   height: 38px;
   border-radius: 50%;
-  background: linear-gradient(135deg, rgba(245, 158, 11, 0.22), rgba(34, 211, 238, 0.22));
-  border: 1px solid rgba(245, 158, 11, 0.45);
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(34, 211, 238, 0.22));
+  border: 1px solid rgba(56, 189, 248, 0.45);
   display: grid;
   place-items: center;
   font-size: 0.82rem;
@@ -486,7 +486,7 @@ button {
   width: 68px;
   height: 68px;
   border-radius: 50%;
-  background: linear-gradient(135deg, rgba(245, 158, 11, 0.24), rgba(34, 211, 238, 0.24));
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.24), rgba(34, 211, 238, 0.24));
   border: 2px solid var(--amber);
   display: grid;
   place-items: center;
@@ -557,8 +557,8 @@ button {
 .plan-card {
   padding: 14px;
   border-radius: var(--radius-md);
-  background: linear-gradient(135deg, rgba(245, 158, 11, 0.12), rgba(34, 211, 238, 0.08));
-  border: 1px solid rgba(245, 158, 11, 0.35);
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.12), rgba(34, 211, 238, 0.08));
+  border: 1px solid rgba(56, 189, 248, 0.35);
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -657,7 +657,7 @@ button {
 }
 
 .modal-btn.primary {
-  background: linear-gradient(135deg, var(--amber), #f97316);
+  background: linear-gradient(135deg, var(--amber), #0ea5e9);
   color: #07090e;
 }
 
@@ -1037,7 +1037,7 @@ button {
   height: 100dvh;
   overflow: hidden;
   background:
-    radial-gradient(circle at 20% 0%, rgba(245, 158, 11, 0.06), transparent 42%),
+    radial-gradient(circle at 20% 0%, rgba(56, 189, 248, 0.06), transparent 42%),
     radial-gradient(circle at 85% 15%, rgba(34, 211, 238, 0.06), transparent 42%);
   padding: 28px 34px 24px;
   gap: 22px;
@@ -1201,7 +1201,7 @@ button {
 }
 
 .sheet-paper.clickable:hover {
-  border-color: rgba(245, 158, 11, 0.65);
+  border-color: rgba(56, 189, 248, 0.65);
 }
 
 .sheet-paper.clickable:active {
@@ -1210,7 +1210,7 @@ button {
 
 .sheet-paper.playing {
   border-color: var(--amber);
-  box-shadow: 0 14px 36px rgba(245, 158, 11, 0.2);
+  box-shadow: 0 14px 36px rgba(56, 189, 248, 0.2);
 }
 
 .sheet-svg {
@@ -1306,8 +1306,8 @@ button {
 
 /* Module Explanation Banner (Collapsible) */
 .module-banner {
-  background: rgba(245, 158, 11, 0.07);
-  border: 1px solid rgba(245, 158, 11, 0.22);
+  background: rgba(56, 189, 248, 0.07);
+  border: 1px solid rgba(56, 189, 248, 0.22);
   border-radius: var(--radius-md);
   padding: 12px 16px;
 }
@@ -1371,7 +1371,7 @@ button {
   border-radius: 12px;
   font-weight: 700;
   font-size: 0.94rem;
-  background: linear-gradient(135deg, var(--amber), #f97316);
+  background: linear-gradient(135deg, var(--amber), #0ea5e9);
   color: #07090e;
 }
 
@@ -1664,7 +1664,7 @@ button {
   position: relative;
   overflow: hidden;
   background: radial-gradient(circle at 20% 20%, rgba(16, 185, 129, 0.12), transparent 45%),
-    radial-gradient(circle at 80% 80%, rgba(245, 158, 11, 0.1), transparent 45%),
+    radial-gradient(circle at 80% 80%, rgba(56, 189, 248, 0.1), transparent 45%),
     #07090e;
 }
 
@@ -1687,7 +1687,7 @@ button {
 .login-glow-2 {
   width: 260px;
   height: 260px;
-  background: rgba(245, 158, 11, 0.18);
+  background: rgba(56, 189, 248, 0.18);
   bottom: -60px;
   right: -60px;
 }
@@ -1805,7 +1805,7 @@ button {
   height: 92px;
   border-radius: 22px;
   padding: 4px;
-  background: linear-gradient(135deg, rgba(16, 185, 129, 0.45), rgba(245, 158, 11, 0.45));
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.45), rgba(56, 189, 248, 0.45));
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
   margin-bottom: 14px;
 }
@@ -2057,7 +2057,7 @@ button {
 }
 
 .login-welcome-brand {
-  color: #f59e0b;
+  color: #38bdf8;
 }
 
 .login-welcome-sub {
@@ -2075,15 +2075,15 @@ button {
   justify-content: center;
   gap: 8px;
   padding: 14px 18px;
-  border: 1px solid #fbbf24;
+  border: 1px solid #7dd3fc;
   border-radius: 12px;
   font-family: inherit;
   font-size: 0.92rem;
   font-weight: 800;
   letter-spacing: 0.03em;
-  color: #1c1002;
-  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
-  box-shadow: 0 10px 24px rgba(245, 158, 11, 0.3);
+  color: #061826;
+  background: linear-gradient(135deg, #38bdf8 0%, #0284c7 100%);
+  box-shadow: 0 10px 24px rgba(56, 189, 248, 0.3);
   cursor: pointer;
   transition: transform 0.15s ease, filter 0.15s ease, box-shadow 0.15s ease;
 }
@@ -2091,7 +2091,7 @@ button {
 .login-enter-btn:hover {
   filter: brightness(1.07);
   transform: translateY(-1px);
-  box-shadow: 0 14px 28px rgba(245, 158, 11, 0.4);
+  box-shadow: 0 14px 28px rgba(56, 189, 248, 0.4);
 }
 
 .login-enter-btn:active {
