@@ -194,7 +194,7 @@ export function App() {
   };
 
   const handleUpdateApp = async () => {
-    setUpdateStatus('Verificando atualizações...');
+    setUpdateStatus(t.checkingUpdates);
     try {
       if ('caches' in window) {
         const keys = await caches.keys();
@@ -204,7 +204,7 @@ export function App() {
         const regs = await navigator.serviceWorker.getRegistrations();
         await Promise.all(regs.map((r) => r.update()));
       }
-      setUpdateStatus('Atualizado! Recarregando...');
+      setUpdateStatus(t.updatedReloading);
       window.setTimeout(() => {
         window.location.reload();
       }, 600);
@@ -888,11 +888,11 @@ export function App() {
             <section className="tips-strip">
               <div className="tips-head">
                 <Lightbulb size={16} color="#f59e0b" />
-                Dicas rápidas
+                {t.quickTips}
               </div>
               <ul className="tips-items">
                 {activeExercise.tips.map((tip, idx) => (
-                  <li key={idx}>{tip}</li>
+                  <li key={idx}>{translateContent(tip, language)}</li>
                 ))}
               </ul>
             </section>
@@ -907,7 +907,7 @@ export function App() {
               >
                 <span className="module-banner-title">
                   <Info size={14} />
-                  {activeSection.subtitle ?? activeSection.title}
+                  {translateContent(activeSection.subtitle ?? activeSection.title, language)}
                 </span>
                 <ChevronDown
                   size={16}
@@ -917,7 +917,7 @@ export function App() {
                   }}
                 />
               </button>
-              {showInstructions && <p>{activeSection.explanation}</p>}
+              {showInstructions && <p>{translateContent(activeSection.explanation, language)}</p>}
             </div>
           )}
         </div>
@@ -942,7 +942,7 @@ export function App() {
             >
               {DRUM_KITS.map((kit) => (
                 <option key={kit.id} value={kit.id}>
-                  Kit: {kit.label}
+                  {t.kitLabel} {kit.label}
                 </option>
               ))}
             </select>
@@ -962,8 +962,8 @@ export function App() {
               onPointerUp={stopHold}
               onPointerLeave={stopHold}
               onPointerCancel={stopHold}
-              title="Diminuir 1 BPM (segure para ajuste contínuo)"
-              aria-label="Diminuir 1 BPM"
+              title={t.bpmDecrease}
+              aria-label={t.bpmDecrease}
             >
               <Minus size={16} />
             </button>
@@ -976,7 +976,7 @@ export function App() {
               step={1}
               value={bpm}
               onChange={(e) => setBpm(Number(e.target.value))}
-              aria-label="Andamento em BPM"
+              aria-label="BPM"
             />
 
             <button
@@ -986,13 +986,13 @@ export function App() {
               onPointerUp={stopHold}
               onPointerLeave={stopHold}
               onPointerCancel={stopHold}
-              title="Aumentar 1 BPM (segure para ajuste contínuo)"
-              aria-label="Aumentar 1 BPM"
+              title={t.bpmIncrease}
+              aria-label={t.bpmIncrease}
             >
               <Plus size={16} />
             </button>
 
-            <div className="bpm-badge" title="Use a roda do mouse para ajustar de 1 em 1 BPM">
+            <div className="bpm-badge" title={t.bpmWheelHint}>
               {bpm}
               <span>BPM</span>
             </div>
@@ -1014,12 +1014,12 @@ export function App() {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="modal-header">
-              <h3>App na Tela Inicial</h3>
+              <h3>{t.installModalTitle}</h3>
               <button
                 type="button"
                 className="icon-btn"
                 onClick={() => setInstallGuide(null)}
-                aria-label="Fechar manual"
+                aria-label="Close"
               >
                 <X size={16} />
               </button>
@@ -1050,41 +1050,87 @@ export function App() {
               <ol className="install-steps">
                 <li>
                   <span className="step-num">1</span>
-                  <p>Abra no navegador <strong>Safari</strong>.</p>
+                  <p>
+                    {language === 'en' ? (
+                      <>Open in <strong>Safari</strong> browser.</>
+                    ) : (
+                      <>Abra no navegador <strong>Safari</strong>.</>
+                    )}
+                  </p>
                 </li>
                 <li>
                   <span className="step-num">2</span>
                   <p>
-                    Toque em <strong>Compartilhar</strong>{' '}
+                    {language === 'en' ? (
+                      <>Tap <strong>Share</strong>{' '}</>
+                    ) : (
+                      <>Toque em <strong>Compartilhar</strong>{' '}</>
+                    )}
                     <Share size={12} style={{ display: 'inline', verticalAlign: 'middle' }} />.
                   </p>
                 </li>
                 <li>
                   <span className="step-num">3</span>
-                  <p>Escolha <strong>&quot;Adicionar à Tela de Início&quot;</strong>.</p>
+                  <p>
+                    {language === 'en' ? (
+                      <>Choose <strong>&quot;Add to Home Screen&quot;</strong>.</>
+                    ) : (
+                      <>Escolha <strong>&quot;Adicionar à Tela de Início&quot;</strong>.</>
+                    )}
+                  </p>
                 </li>
                 <li>
                   <span className="step-num">4</span>
-                  <p>Toque em <strong>&quot;Adicionar&quot;</strong>.</p>
+                  <p>
+                    {language === 'en' ? (
+                      <>Tap <strong>&quot;Add&quot;</strong>.</>
+                    ) : (
+                      <>Toque em <strong>&quot;Adicionar&quot;</strong>.</>
+                    )}
+                  </p>
                 </li>
               </ol>
             ) : (
               <ol className="install-steps">
                 <li>
                   <span className="step-num">1</span>
-                  <p>Abra no <strong>Google Chrome</strong>.</p>
+                  <p>
+                    {language === 'en' ? (
+                      <>Open in <strong>Google Chrome</strong>.</>
+                    ) : (
+                      <>Abra no <strong>Google Chrome</strong>.</>
+                    )}
+                  </p>
                 </li>
                 <li>
                   <span className="step-num">2</span>
-                  <p>Toque nos <strong>3 pontinhos (⋮)</strong> no topo.</p>
+                  <p>
+                    {language === 'en' ? (
+                      <>Tap the <strong>3 dots (⋮)</strong> at the top.</>
+                    ) : (
+                      <>Toque nos <strong>3 pontinhos (⋮)</strong> no topo.</>
+                    )}
+                  </p>
                 </li>
                 <li>
                   <span className="step-num">3</span>
-                  <p>Toque em <strong>&quot;Adicionar à tela inicial&quot;</strong>.</p>
+                  <p>
+                    {language === 'en' ? (
+                      <>Tap <strong>&quot;Add to Home screen&quot;</strong>.</>
+                    ) : (
+                      <>Toque em <strong>&quot;Adicionar à tela inicial&quot;</strong>.</>
+                    )}
+                  </p>
                 </li>
                 <li>
                   <span className="step-num">4</span>
-                  <p>Confirme em <strong>&quot;Adicionar&quot;</strong> / <strong>&quot;Instalar&quot;</strong>.</p>
+                  <p>
+                    {language === 'en' ? (
+                      <>Confirm <strong>&quot;Add&quot;</strong> / <strong>&quot;Install&quot;</strong>.</>
+                    ) : (
+                      <>Confirme em <strong>&quot;Adicionar&quot;</strong> / <strong>&quot;Instalar&quot;</strong>.</>
+                    )}
+                  </p>
                 </li>
               </ol>
             )}
@@ -1094,7 +1140,7 @@ export function App() {
               className="modal-btn primary"
               onClick={() => setInstallGuide(null)}
             >
-              Entendi
+              {t.gotIt}
             </button>
           </div>
         </div>
@@ -1107,16 +1153,16 @@ export function App() {
           onClick={() => setProfileModalOpen(false)}
           role="dialog"
           aria-modal="true"
-          aria-label="Perfil do usuário"
+          aria-label={t.myProfile}
         >
           <div className="profile-modal" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
-              <h3>Meu Perfil</h3>
+              <h3>{t.myProfile}</h3>
               <button
                 type="button"
                 className="icon-btn"
                 onClick={() => setProfileModalOpen(false)}
-                aria-label="Fechar perfil"
+                aria-label="Close"
               >
                 <X size={18} />
               </button>
@@ -1154,14 +1200,14 @@ export function App() {
                     onClick={() => photoInputRef.current?.click()}
                   >
                     <Camera size={14} />
-                    {profilePhoto ? 'Trocar foto' : 'Colocar foto'}
+                    {profilePhoto ? t.changePhoto : t.addPhoto}
                   </button>
                   {profilePhoto && (
                     <button
                       type="button"
                       className="photo-btn remove"
                       onClick={() => setProfilePhoto(null)}
-                      title="Remover foto"
+                      title={t.removePhoto}
                     >
                       <Trash2 size={14} />
                     </button>
@@ -1185,19 +1231,23 @@ export function App() {
                       onChange={(e) => setDraftName(e.target.value)}
                       maxLength={24}
                       autoFocus
-                      aria-label="Nome do perfil"
+                      aria-label={t.profileNameLabel}
                     />
                     <button
                       type="submit"
                       className="profile-action-btn"
-                      title="Salvar nome"
+                      title={t.saveName}
                     >
                       <Check size={15} />
                     </button>
                   </form>
                 ) : (
                   <div className="modal-name-row">
-                    <strong>{profileName}</strong>
+                    <strong>
+                      {profileName === 'Perfil' && language === 'en'
+                        ? t.profileLabel
+                        : profileName}
+                    </strong>
                     <button
                       type="button"
                       className="profile-action-btn"
@@ -1205,7 +1255,7 @@ export function App() {
                         setDraftName(profileName);
                         setEditingProfile(true);
                       }}
-                      title="Editar nome"
+                      title={t.editName}
                     >
                       <Pencil size={14} />
                     </button>
