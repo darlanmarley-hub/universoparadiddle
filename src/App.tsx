@@ -27,6 +27,7 @@ import { DRUM_KITS, drumEngine, type DrumKitId } from './audio/drumEngine';
 import { DrumStaff } from './components/DrumStaff';
 import { LoginScreen } from './components/LoginScreen';
 import { MODULES } from './data/modules';
+import { translateContent, UI_TEXT, type AppLanguage } from './i18n/translations';
 import { supabase } from './lib/supabase';
 import {
   claimSingleActiveSession,
@@ -44,6 +45,7 @@ const STORAGE_KEY_HANDEDNESS = 'universo-paradiddle:handedness';
 const STORAGE_KEY_PROFILE_NAME = 'universo-paradiddle:profile-name';
 const STORAGE_KEY_PROFILE_PHOTO = 'universo-paradiddle:profile-photo';
 const STORAGE_KEY_HIDE_INSTALL = 'universo-paradiddle:hide-install-callout';
+const STORAGE_KEY_LANGUAGE = 'universo-paradiddle:language';
 const APP_VERSION = '1.2.0';
 
 export function App() {
@@ -85,6 +87,16 @@ export function App() {
     const saved = localStorage.getItem(STORAGE_KEY_HANDEDNESS);
     return saved === 'destro' || saved === 'canhoto' ? saved : 'destro';
   });
+
+  const [language, setLanguage] = useState<AppLanguage>(() => {
+    const saved = localStorage.getItem(STORAGE_KEY_LANGUAGE);
+    return saved === 'en' ? 'en' : 'pt';
+  });
+  const t = UI_TEXT[language];
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEY_LANGUAGE, language);
+  }, [language]);
 
   const [profileName, setProfileName] = useState<string>(() => {
     const saved = localStorage.getItem(STORAGE_KEY_PROFILE_NAME);
@@ -535,8 +547,7 @@ export function App() {
             />
             <h1 className="login-title">Universo Paradiddle</h1>
             <p className="login-subtitle">
-              Sua conta foi acessada em outro dispositivo. Clique abaixo para
-              reconectar aqui com 1 clique e continuar de onde parou.
+              {t.reconnectDesc}
             </p>
           </div>
 
@@ -547,7 +558,7 @@ export function App() {
               onClick={handleReconnectThisDevice}
               disabled={reconnecting}
             >
-              {reconnecting ? 'Reconectando...' : 'Conectar novamente'}
+              {reconnecting ? t.reconnectingBtn : t.reconnectBtn}
             </button>
           </div>
 
@@ -558,7 +569,7 @@ export function App() {
               onClick={handleLogout}
               disabled={reconnecting}
             >
-              Sair da conta
+              {t.signOut}
             </button>
           </div>
         </div>
@@ -636,11 +647,11 @@ export function App() {
                     <User size={20} />
                   )}
                 </div>
-                <span className="brand-profile-label">Perfil</span>
+                <span className="brand-profile-label">{t.profileLabel}</span>
               </div>
               <div className="brand-text">
                 <h1>Universo Paradiddle</h1>
-                <span>Da técnica à criatividade.</span>
+                <span>{t.tagline}</span>
               </div>
             </button>
 
@@ -658,7 +669,7 @@ export function App() {
             <div className="install-callout">
               <div className="install-callout-top">
                 <span className="install-callout-text">
-                  Adicione o app na tela inicial do seu celular:
+                  {t.installPrompt}
                 </span>
                 <button
                   type="button"
@@ -667,8 +678,8 @@ export function App() {
                     setShowInstallCallout(false);
                     localStorage.setItem(STORAGE_KEY_HIDE_INSTALL, '1');
                   }}
-                  title="Fechar aviso"
-                  aria-label="Fechar aviso de instalação"
+                  title={t.closeInstall}
+                  aria-label={t.closeInstall}
                 >
                   <X size={13} />
                 </button>
@@ -680,7 +691,7 @@ export function App() {
                   onClick={() => setInstallGuide('android')}
                 >
                   <Smartphone size={14} />
-                  <span>App no Android</span>
+                  <span>{t.androidApp}</span>
                 </button>
                 <button
                   type="button"
@@ -688,7 +699,7 @@ export function App() {
                   onClick={() => setInstallGuide('ios')}
                 >
                   <Smartphone size={14} />
-                  <span>App no iOS</span>
+                  <span>{t.iosApp}</span>
                 </button>
               </div>
             </div>
@@ -697,7 +708,7 @@ export function App() {
           <div className="rail-modules-area">
           <div className="progress-box">
             <div className="progress-header">
-              <span>Progresso</span>
+              <span>{t.progress}</span>
               <strong>
                 {completedIds.length}/{totalExercises} ({progressPercent}%)
               </strong>
@@ -711,7 +722,7 @@ export function App() {
           </div>
 
           <div className="rail-handedness-box">
-            <span className="rail-handedness-label">Manulação</span>
+            <span className="rail-handedness-label">{t.sticking}</span>
             <div
               className="notation-toggle"
               role="group"
@@ -722,19 +733,19 @@ export function App() {
                 className={`notation-btn ${handedness === 'destro' ? 'active' : ''}`}
                 onClick={() => setHandedness('destro')}
               >
-                Destro
+                {t.rightHanded}
               </button>
               <button
                 type="button"
                 className={`notation-btn ${handedness === 'canhoto' ? 'active' : ''}`}
                 onClick={() => setHandedness('canhoto')}
               >
-                Canhoto
+                {t.leftHanded}
               </button>
             </div>
           </div>
 
-            <div className="rail-section-label">Módulos</div>
+            <div className="rail-section-label">{t.modules}</div>
             <div className="module-tree">
               {MODULES.map((mod) => {
                 const isModActive = mod.id === activeModule.id;
@@ -749,7 +760,7 @@ export function App() {
                     >
                       <span className="module-header-left">
                         <span className={`module-dot ${mod.accentColor}`} />
-                        {mod.title}
+                        {translateContent(mod.title, language)}
                       </span>
                       <span className="module-header-right">
                         <ChevronDown
@@ -774,7 +785,7 @@ export function App() {
                               >
                                 <span className="section-header-left">
                                   <span className={`module-dot ${sec.accentColor}`} />
-                                  {sec.title}
+                                  {translateContent(sec.title, language)}
                                 </span>
                                 <ChevronDown
                                   size={14}
@@ -796,7 +807,7 @@ export function App() {
                                           handleSelectExercise(mod.id, sec.id, ex.id)
                                         }
                                       >
-                                        <span>{ex.title}</span>
+                                        <span>{translateContent(ex.title, language)}</span>
                                         {done && (
                                           <CheckCircle2
                                             size={15}
@@ -825,15 +836,15 @@ export function App() {
       <main className="studio-main">
         <div className="studio-content">
           <div className="context-line">
-            <span>{activeModule.title}</span>
+            <span>{translateContent(activeModule.title, language)}</span>
             <span className="context-sep">•</span>
-            <span>{activeSection.shortTitle}</span>
+            <span>{translateContent(activeSection.shortTitle, language)}</span>
           </div>
 
           <header className="hero-header">
             <div className="hero-info">
-              <h2 className="hero-title">{activeExercise.title}</h2>
-              <p className="hero-desc">{activeExercise.description}</p>
+              <h2 className="hero-title">{translateContent(activeExercise.title, language)}</h2>
+              <p className="hero-desc">{translateContent(activeExercise.description, language)}</p>
             </div>
 
             <div className="hero-actions">
@@ -843,7 +854,7 @@ export function App() {
                 onClick={() => toggleCompleted(activeExercise.id)}
               >
                 {isDone ? <CheckCircle2 size={17} /> : <Circle size={17} />}
-                {isDone ? 'Praticado' : 'Marcar'}
+                {isDone ? t.done : t.markDone}
               </button>
             </div>
           </header>
@@ -860,6 +871,7 @@ export function App() {
             fillIntroMode={activeSection.fillIntroMode}
             timeSignature={activeSection.timeSignature}
             bracketGroupSize={activeSection.bracketGroupSize}
+            language={language}
             isPlaying={isPlaying}
             onTogglePlay={togglePlay}
           />
@@ -910,7 +922,7 @@ export function App() {
               onClick={togglePlay}
             >
               {isPlaying ? <Pause size={18} /> : <Play size={18} />}
-              {isPlaying ? 'Pausar' : 'Tocar'}
+              {isPlaying ? t.pause : t.play}
             </button>
 
             <select
@@ -1199,32 +1211,55 @@ export function App() {
               <div className="plan-card-top">
                 <span className="plan-badge">
                   <Crown size={14} />
-                  Plano Assinado
+                  {t.activePlan}
                 </span>
-                <span className="plan-status">Ativo</span>
+                <span className="plan-status">{t.activeBadge}</span>
               </div>
               <div className="plan-title">
                 {subscription?.plano_id === 'vitalicio'
-                  ? 'Acesso Vitalício'
+                  ? t.lifetimeAccess
                   : subscription?.plano_id === 'anual'
-                    ? 'Assinatura Anual'
-                    : 'Universo Pro'}
+                    ? t.annualSubscription
+                    : t.proPlan}
               </div>
               <p className="plan-desc">
                 {subscription?.plano_id === 'anual' && subscription.data_final
-                  ? `Acesso completo válido até ${new Date(subscription.data_final).toLocaleDateString('pt-BR')}.`
-                  : 'Acesso completo a todos os módulos, partituras interativas e kits acústicos reais.'}
+                  ? `${t.validUntilPrefix}${new Date(subscription.data_final).toLocaleDateString(language === 'en' ? 'en-US' : 'pt-BR')}.`
+                  : t.fullAccessDesc}
               </p>
             </div>
 
-            {/* Important App Info & Actions */}
+            {/* Language & App Info */}
             <div className="app-info-box">
               <div className="app-info-row">
-                <span>Conta Supabase</span>
+                <span>{t.languageLabel}</span>
+                <div
+                  className="notation-toggle"
+                  role="group"
+                  aria-label="Selecionar idioma"
+                >
+                  <button
+                    type="button"
+                    className={`notation-btn ${language === 'pt' ? 'active' : ''}`}
+                    onClick={() => setLanguage('pt')}
+                  >
+                    Português
+                  </button>
+                  <button
+                    type="button"
+                    className={`notation-btn ${language === 'en' ? 'active' : ''}`}
+                    onClick={() => setLanguage('en')}
+                  >
+                    English
+                  </button>
+                </div>
+              </div>
+              <div className="app-info-row">
+                <span>{t.supabaseAccount}</span>
                 <strong>{authUser.email ?? authUser.id}</strong>
               </div>
               <div className="app-info-row">
-                <span>Versão do aplicativo</span>
+                <span>{t.appVersion}</span>
                 <strong>v{APP_VERSION}</strong>
               </div>
             </div>
@@ -1240,7 +1275,7 @@ export function App() {
                 onClick={handleUpdateApp}
               >
                 <Sparkles size={15} />
-                Atualizar app
+                {t.updateApp}
               </button>
               <button
                 type="button"
@@ -1248,7 +1283,7 @@ export function App() {
                 onClick={handleLogout}
               >
                 <LogOut size={15} />
-                Sair da conta
+                {t.signOut}
               </button>
             </div>
           </div>

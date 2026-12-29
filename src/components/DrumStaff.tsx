@@ -12,11 +12,18 @@ interface DrumStaffProps {
   fillIntroMode?: 'rock' | 'jazz' | 'shuffle';
   timeSignature?: string;
   bracketGroupSize?: number;
+  language?: 'pt' | 'en';
   isPlaying?: boolean;
   onTogglePlay?: () => void;
 }
 
-function formatHand(hand: Hand, handedness: Handedness): string {
+function formatHand(hand: Hand, handedness: Handedness, language: 'pt' | 'en' = 'pt'): string {
+  if (language === 'en') {
+    if (handedness === 'canhoto') {
+      return hand === 'R' ? 'L' : 'R';
+    }
+    return hand;
+  }
   if (handedness === 'canhoto') {
     return hand === 'R' ? 'E' : 'D';
   }
@@ -54,6 +61,7 @@ interface StaffSystemProps {
   steps: { step: BeatStep; globalIndex: number }[];
   currentStep: number;
   handedness: Handedness;
+  language?: 'pt' | 'en';
   showStartClef: boolean;
   showEndRepeat: boolean;
   showDrumLegend: boolean;
@@ -77,6 +85,7 @@ function StaffSystem({
   steps,
   currentStep,
   handedness,
+  language = 'pt',
   showStartClef,
   showEndRepeat,
   showDrumLegend,
@@ -118,11 +127,11 @@ function StaffSystem({
                 y={showMediumTomLegend ? '51' : '53'}
                 textAnchor="end"
               >
-                Tom agudo
+                {language === 'en' ? 'High Tom' : 'Tom agudo'}
               </text>
               {showMediumTomLegend && (
                 <text x={staffLeft - 6} y="58.5" textAnchor="end">
-                  Tom médio
+                  {language === 'en' ? 'Mid Tom' : 'Tom médio'}
                 </text>
               )}
               <text
@@ -137,7 +146,7 @@ function StaffSystem({
                 y="77"
                 textAnchor="end"
               >
-                Surdo
+                {language === 'en' ? 'Floor Tom' : 'Surdo'}
               </text>
             </>
           )}
@@ -528,7 +537,7 @@ function StaffSystem({
               className={`sheet-sticking ${isActive ? 'active' : ''}`}
               fill={color}
             >
-              {formatHand(step.hand, handedness)}
+              {formatHand(step.hand, handedness, language)}
             </text>
           </g>
         );
@@ -1318,6 +1327,7 @@ export function DrumStaff({
   fillIntroMode,
   timeSignature,
   bracketGroupSize,
+  language = 'pt',
   isPlaying = false,
   onTogglePlay,
 }: DrumStaffProps) {
@@ -1427,6 +1437,7 @@ export function DrumStaff({
               steps={fillSteps.slice(0, 12)}
               currentStep={currentStep}
               handedness={handedness}
+              language={language}
               showStartClef={false}
               showEndRepeat={false}
               showDrumLegend={false}
@@ -1446,6 +1457,7 @@ export function DrumStaff({
               steps={fillSteps.slice(12, 24)}
               currentStep={currentStep}
               handedness={handedness}
+              language={language}
               showStartClef={false}
               showEndRepeat={true}
               showDrumLegend={false}
@@ -1493,6 +1505,7 @@ export function DrumStaff({
                 steps={fillSteps.slice(offset, offset + 6)}
                 currentStep={currentStep}
                 handedness={handedness}
+              language={language}
                 showStartClef={false}
                 showEndRepeat={rowIdx === 3}
                 showDrumLegend={false}
@@ -1549,6 +1562,7 @@ export function DrumStaff({
               steps={fillSteps}
               currentStep={currentStep}
               handedness={handedness}
+              language={language}
               showStartClef={false}
               showEndRepeat={true}
               showDrumLegend={false}
@@ -1602,6 +1616,7 @@ export function DrumStaff({
               steps={fillFirstHalf}
               currentStep={currentStep}
               handedness={handedness}
+              language={language}
               showStartClef={false}
               showEndRepeat={false}
               showDrumLegend={false}
@@ -1621,6 +1636,7 @@ export function DrumStaff({
               steps={fillSecondHalf}
               currentStep={currentStep}
               handedness={handedness}
+              language={language}
               showStartClef={false}
               showEndRepeat={true}
               showDrumLegend={false}
@@ -1651,6 +1667,7 @@ export function DrumStaff({
               steps={indexedSteps.slice(0, 12)}
               currentStep={currentStep}
               handedness={handedness}
+              language={language}
               showStartClef={true}
               showEndRepeat={false}
               showDrumLegend={showDrumLegend}
@@ -1671,6 +1688,7 @@ export function DrumStaff({
               steps={indexedSteps.slice(12, 24)}
               currentStep={currentStep}
               handedness={handedness}
+              language={language}
               showStartClef={false}
               showEndRepeat={true}
               showDrumLegend={showDrumLegend}
@@ -1701,6 +1719,7 @@ export function DrumStaff({
                 steps={indexedSteps.slice(offset, offset + 6)}
                 currentStep={currentStep}
                 handedness={handedness}
+              language={language}
                 showStartClef={rowIdx === 0}
                 showEndRepeat={rowIdx === 3}
                 showDrumLegend={showDrumLegend}
@@ -1743,6 +1762,7 @@ export function DrumStaff({
               steps={indexedSteps}
               currentStep={currentStep}
               handedness={handedness}
+              language={language}
               showStartClef={true}
               showEndRepeat={true}
               showDrumLegend={showDrumLegend}
@@ -1781,6 +1801,7 @@ export function DrumStaff({
               steps={firstHalf}
               currentStep={currentStep}
               handedness={handedness}
+              language={language}
               showStartClef={true}
               showEndRepeat={false}
               showDrumLegend={showDrumLegend}
@@ -1813,6 +1834,7 @@ export function DrumStaff({
               steps={secondHalf}
               currentStep={currentStep}
               handedness={handedness}
+              language={language}
               showStartClef={false}
               showEndRepeat={true}
               showDrumLegend={showDrumLegend}
