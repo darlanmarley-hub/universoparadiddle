@@ -546,39 +546,68 @@ export function App() {
   if (sessionPausedByOtherDevice) {
     return (
       <div className="login-page">
-        <div className="login-card">
-          <div className="login-brand">
-            <img
-              src="/logo-universo-paradiddle.png"
-              alt="Universo Paradiddle"
-              className="login-logo-img"
-            />
-            <h1 className="login-title">Universo Paradiddle</h1>
-            <p className="login-subtitle">
-              {t.reconnectDesc}
-            </p>
+        <div className="login-glow login-glow-1" aria-hidden="true" />
+        <div className="login-glow login-glow-2" aria-hidden="true" />
+
+        <div className="login-wrapper">
+          <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '10px' }}>
+            <div className="notation-toggle" role="group" aria-label="Selecionar idioma">
+              <button
+                type="button"
+                className={`notation-btn ${language === 'pt' ? 'active' : ''}`}
+                onClick={() => setLanguage('pt')}
+              >
+                Português
+              </button>
+              <button
+                type="button"
+                className={`notation-btn ${language === 'en' ? 'active' : ''}`}
+                onClick={() => setLanguage('en')}
+              >
+                English
+              </button>
+            </div>
           </div>
 
-          <div className="login-form">
-            <button
-              type="button"
-              className="login-submit-btn"
-              onClick={handleReconnectThisDevice}
-              disabled={reconnecting}
-            >
-              {reconnecting ? t.reconnectingBtn : t.reconnectBtn}
-            </button>
-          </div>
+          <div className="login-card">
+            <div className="login-brand">
+              <div className="login-logo-wrap">
+                <img
+                  src="/icons/icon-512.png"
+                  alt="Logo Universo Paradiddle"
+                  className="login-logo"
+                />
+              </div>
+              <h1 className="login-title">Universo Paradiddle</h1>
+              <p className="login-subtitle">{t.tagline}</p>
+            </div>
 
-          <div className="login-links-row">
-            <button
-              type="button"
-              className="login-link-btn"
-              onClick={handleLogout}
-              disabled={reconnecting}
-            >
-              {t.signOut}
-            </button>
+            <div className="login-form">
+              <div className="login-recover-head">
+                <h2>{t.reconnectHeading}</h2>
+                <p>{t.reconnectDesc}</p>
+              </div>
+
+              <button
+                type="button"
+                className="login-enter-btn"
+                onClick={handleReconnectThisDevice}
+                disabled={reconnecting}
+              >
+                <Sparkles size={18} />
+                {reconnecting ? t.reconnectingBtn : t.reconnectBtn}
+              </button>
+
+              <button
+                type="button"
+                className="login-back-btn"
+                onClick={handleLogout}
+                disabled={reconnecting}
+              >
+                <LogOut size={15} />
+                {t.signOut}
+              </button>
+            </div>
           </div>
         </div>
       </div>
