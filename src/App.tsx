@@ -17,11 +17,11 @@ import {
   Play,
   Plus,
   Share,
-  ShieldCheck,
   Smartphone,
   Sparkles,
   Trash2,
   User,
+  WifiOff,
   X,
 } from 'lucide-react';
 import type { User as SupabaseUser } from '@supabase/supabase-js';
@@ -34,6 +34,7 @@ import { supabase } from './lib/supabase';
 import {
   claimSingleActiveSession,
   fetchCloudState,
+  flushPendingProgressQueue,
   isCurrentSessionStillActive,
   mergeLocalProgressIntoCloud,
   setCloudProgressItem,
@@ -48,6 +49,8 @@ const STORAGE_KEY_PROFILE_NAME = 'universo-paradiddle:profile-name';
 const STORAGE_KEY_PROFILE_PHOTO = 'universo-paradiddle:profile-photo';
 const STORAGE_KEY_HIDE_INSTALL = 'universo-paradiddle:hide-install-callout';
 const STORAGE_KEY_LANGUAGE = 'universo-paradiddle:language';
+const STORAGE_KEY_OFFLINE_MODE = 'universo-paradiddle:offline-mode';
+const STORAGE_KEY_OFFLINE_USER = 'universo-paradiddle:offline-user';
 const APP_VERSION = '1.2.0';
 
 export function App() {
@@ -58,7 +61,11 @@ export function App() {
   const [accessNotice, setAccessNotice] = useState<string | null>(null);
   const [sessionPausedByOtherDevice, setSessionPausedByOtherDevice] = useState<boolean>(false);
   const [reconnecting, setReconnecting] = useState<boolean>(false);
-  const [cloudSyncStatus, setCloudSyncStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+  const [offlineMode, setOfflineMode] = useState<boolean>(() => {
+    return localStorage.getItem(STORAGE_KEY_OFFLINE_MODE) === '1';
+  });
+  const [offlineCaching, setOfflineCaching] = useState<boolean>(false);
+  const explicitLogoutRef = useRef<boolean>(false);
   const cloudHydratedRef = useRef<boolean>(false);
   const [activeModuleId, setActiveModuleId] = useState<string>(MODULES[0].id);
   const activeModule = useMemo(
@@ -190,10 +197,7 @@ export function App() {
         const photoData = canvas.toDataURL('image/jpeg', 0.85);
         setProfilePhoto(photoData);
         if (authUser) {
-          setCloudSyncStatus('saving');
-          void upsertCloudProfile(authUser.id, { avatar_url: photoData }).then((ok) => {
-            setCloudSyncStatus(ok ? 'saved' : 'error');
-          });
+          void upsertCloudProfile(authUser.id, { avatar_url: photoData });
         }
       };
       if (typeof reader.result === 'string') {
@@ -331,13 +335,52 @@ export function App() {
         ? prev.filter((id) => id !== exerciseId)
         : [...prev, exerciseId];
       if (authUser) {
-        setCloudSyncStatus('saving');
-        void setCloudProgressItem(authUser.id, exerciseId, !exists).then((ok) => {
-          setCloudSyncStatus(ok ? 'saved' : 'error');
-        });
+        void setCloudProgressItem(authUser.id, exerciseId, !exists);
       }
       return next;
     });
+  };
+
+  const toggleOfflineMode = async () => {
+    if (offlineCaching) return;
+    if (offlineMode) {
+      setOfflineMode(false);
+      localStorage.removeItem(STORAGE_KEY_OFFLINE_MODE);
+      if (authUser && navigator.onLine) {
+        void flushPendingProgressQueue(authUser.id);
+      }
+      return;
+    }
+
+    setOfflineCaching(true);
+    try {
+      const assetUrls: string[] = [];
+      document.querySelectorAll('script[src], link[rel="stylesheet"][href]').forEach((el) => {
+        const src = el.getAttribute('src') || el.getAttribute('href');
+        if (src && src.startsWith('/')) assetUrls.push(src);
+      });
+
+      if ('serviceWorker' in navigator) {
+        const reg = await navigator.serviceWorker.ready;
+        const worker = reg.active || navigator.serviceWorker.controller;
+        if (worker) {
+          await new Promise<void>((resolve) => {
+            const channel = new MessageChannel();
+            const timeout = window.setTimeout(resolve, 6000);
+            channel.port1.onmessage = () => {
+              window.clearTimeout(timeout);
+              resolve();
+            };
+            worker.postMessage({ type: 'CACHE_ALL_OFFLINE', urls: assetUrls }, [channel.port2]);
+          });
+        }
+      }
+
+      setOfflineMode(true);
+      localStorage.setItem(STORAGE_KEY_OFFLINE_MODE, '1');
+    } finally {
+      setOfflineCaching(false);
+    }
   };
 
   const minBpm = activeExercise.bpmMin ?? 40;
@@ -384,6 +427,8 @@ export function App() {
     let active = true;
 
     const syncCloud = async () => {
+      if (!navigator.onLine) return;
+      await flushPendingProgressQueue(authUser.id);
       const cloud = await fetchCloudState(authUser.id);
       if (!active || !cloud) return;
 
@@ -449,10 +494,7 @@ export function App() {
       }
       const missingInCloud = completedIds.filter((id) => !cloud.doneKeys.includes(id));
       if (missingInCloud.length > 0) {
-        const ok = await mergeLocalProgressIntoCloud(authUser.id, missingInCloud);
-        if (active) setCloudSyncStatus(ok ? 'saved' : 'error');
-      } else if (active) {
-        setCloudSyncStatus('saved');
+        await mergeLocalProgressIntoCloud(authUser.id, missingInCloud);
       }
       cloudHydratedRef.current = true;
     };
@@ -460,6 +502,7 @@ export function App() {
     void syncCloud();
 
     const checkSession = async () => {
+      if (!navigator.onLine || offlineMode) return;
       const stillActive = await isCurrentSessionStillActive(authUser.id);
       if (!active || stillActive) return;
       drumEngine.stop();
@@ -475,24 +518,38 @@ export function App() {
     const onFocus = () => {
       void checkSession();
     };
+    const onOnline = () => {
+      void syncCloud();
+    };
     const onVisibilityChange = () => {
       if (document.visibilityState === 'visible') {
         void checkSession();
       }
     };
     window.addEventListener('focus', onFocus);
+    window.addEventListener('online', onOnline);
     document.addEventListener('visibilitychange', onVisibilityChange);
 
     return () => {
       active = false;
       window.clearInterval(interval);
       window.removeEventListener('focus', onFocus);
+      window.removeEventListener('online', onOnline);
       document.removeEventListener('visibilitychange', onVisibilityChange);
     };
-  }, [authUser]);
+  }, [authUser, offlineMode]);
 
   useEffect(() => {
     let mounted = true;
+    const readOfflineUser = (): SupabaseUser | null => {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_OFFLINE_USER);
+        return raw ? (JSON.parse(raw) as SupabaseUser) : null;
+      } catch {
+        return null;
+      }
+    };
+
     const fallbackTimer = window.setTimeout(() => {
       if (mounted) {
         setAuthLoading(false);
@@ -504,13 +561,31 @@ export function App() {
       .then(({ data: { session } }) => {
         if (!mounted) return;
         window.clearTimeout(fallbackTimer);
-        setAuthUser(session?.user ?? null);
+        if (session?.user) {
+          localStorage.setItem(
+            STORAGE_KEY_OFFLINE_USER,
+            JSON.stringify({ id: session.user.id, email: session.user.email })
+          );
+          setAuthUser(session.user);
+        } else if (
+          (!navigator.onLine || localStorage.getItem(STORAGE_KEY_OFFLINE_MODE) === '1') &&
+          readOfflineUser()
+        ) {
+          setAuthUser(readOfflineUser());
+        } else {
+          setAuthUser(null);
+        }
         setAuthLoading(false);
       })
       .catch(() => {
         if (!mounted) return;
         window.clearTimeout(fallbackTimer);
-        setAuthUser(null);
+        const cached = readOfflineUser();
+        setAuthUser(
+          (!navigator.onLine || localStorage.getItem(STORAGE_KEY_OFFLINE_MODE) === '1') && cached
+            ? cached
+            : null
+        );
         setAuthLoading(false);
       });
 
@@ -518,7 +593,21 @@ export function App() {
       data: { subscription: authSub },
     } = supabase.auth.onAuthStateChange((event, session) => {
       window.clearTimeout(fallbackTimer);
-      setAuthUser(session?.user ?? null);
+      if (session?.user) {
+        localStorage.setItem(
+          STORAGE_KEY_OFFLINE_USER,
+          JSON.stringify({ id: session.user.id, email: session.user.email })
+        );
+        setAuthUser(session.user);
+      } else if (
+        !explicitLogoutRef.current &&
+        (!navigator.onLine || localStorage.getItem(STORAGE_KEY_OFFLINE_MODE) === '1') &&
+        readOfflineUser()
+      ) {
+        setAuthUser(readOfflineUser());
+      } else {
+        setAuthUser(null);
+      }
       setAuthLoading(false);
       if (event === 'PASSWORD_RECOVERY') {
         setIsPasswordRecovery(true);
@@ -526,7 +615,9 @@ export function App() {
       if (event === 'SIGNED_IN' && session?.user) {
         setAccessNotice(null);
         setSessionPausedByOtherDevice(false);
-        void claimSingleActiveSession(session.user.id, false);
+        if (navigator.onLine) {
+          void claimSingleActiveSession(session.user.id, false);
+        }
       }
     });
 
@@ -538,9 +629,8 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    if (!authUser || !cloudHydratedRef.current) return;
+    if (!authUser || !cloudHydratedRef.current || !navigator.onLine) return;
     const timer = window.setTimeout(() => {
-      setCloudSyncStatus('saving');
       void upsertCloudProfile(authUser.id, {
         language: language === 'en' ? 'en' : 'pt',
         preferences: {
@@ -551,29 +641,31 @@ export function App() {
           activeExerciseId,
           hideInstallCallout: !showInstallCallout,
         },
-      }).then((ok) => {
-        setCloudSyncStatus(ok ? 'saved' : 'error');
       });
     }, 500);
     return () => window.clearTimeout(timer);
   }, [authUser, language, handedness, kitId, activeModuleId, activeSectionId, activeExerciseId, showInstallCallout]);
 
   const handleLogout = async () => {
+    explicitLogoutRef.current = true;
     drumEngine.stop();
     setIsPlaying(false);
     setProfileModalOpen(false);
     setAccessNotice(null);
     setSessionPausedByOtherDevice(false);
     cloudHydratedRef.current = false;
-    setCloudSyncStatus('idle');
     localStorage.removeItem(STORAGE_KEY_DONE);
     localStorage.removeItem(STORAGE_KEY_PROFILE_NAME);
     localStorage.removeItem(STORAGE_KEY_PROFILE_PHOTO);
+    localStorage.removeItem(STORAGE_KEY_OFFLINE_USER);
+    localStorage.removeItem(STORAGE_KEY_OFFLINE_MODE);
+    setOfflineMode(false);
     setCompletedIds([]);
     setProfileName('Perfil');
     setProfilePhoto(null);
-    await supabase.auth.signOut();
+    await supabase.auth.signOut().catch(() => {});
     setAuthUser(null);
+    explicitLogoutRef.current = false;
   };
 
   const handleReconnectThisDevice = async () => {
@@ -855,6 +947,34 @@ export function App() {
               </div>
             </div>
 
+            <button
+              type="button"
+              className={`offline-mode-btn ${offlineMode ? 'active' : ''}`}
+              onClick={toggleOfflineMode}
+              disabled={offlineCaching}
+            >
+              <div className="offline-mode-left">
+                {offlineCaching ? (
+                  <Loader2 size={16} className="spin" />
+                ) : (
+                  <WifiOff size={16} />
+                )}
+                <div className="offline-mode-text">
+                  <strong>{t.offlineModeTitle}</strong>
+                  <span>
+                    {offlineCaching
+                      ? t.offlineCaching
+                      : offlineMode
+                        ? t.offlineReady
+                        : t.offlineTapToEnable}
+                  </span>
+                </div>
+              </div>
+              <span className={`offline-switch ${offlineMode ? 'on' : ''}`} aria-hidden="true">
+                <span className="offline-switch-knob" />
+              </span>
+            </button>
+
             <div className="rail-section-label">{t.modules}</div>
             <div className="module-tree">
               {MODULES.map((mod) => {
@@ -997,31 +1117,6 @@ export function App() {
             </div>
 
             <div className="hero-actions">
-              {cloudSyncStatus !== 'idle' && (
-                <span
-                  className={`cloud-sync-pill ${cloudSyncStatus}`}
-                  title={
-                    cloudSyncStatus === 'saved'
-                      ? t.cloudSaved
-                      : cloudSyncStatus === 'saving'
-                        ? t.cloudSaving
-                        : t.cloudError
-                  }
-                >
-                  {cloudSyncStatus === 'saving' ? (
-                    <Loader2 size={13} className="spin" />
-                  ) : (
-                    <ShieldCheck size={13} />
-                  )}
-                  <span>
-                    {cloudSyncStatus === 'saving'
-                      ? t.cloudSaving
-                      : cloudSyncStatus === 'saved'
-                        ? t.cloudSaved
-                        : t.cloudError}
-                  </span>
-                </span>
-              )}
               <button
                 type="button"
                 className={`done-toggle ${isDone ? 'done' : ''}`}
@@ -1375,10 +1470,7 @@ export function App() {
                       onClick={() => {
                         setProfilePhoto(null);
                         if (authUser) {
-                          setCloudSyncStatus('saving');
-                          void upsertCloudProfile(authUser.id, { avatar_url: null }).then((ok) => {
-                            setCloudSyncStatus(ok ? 'saved' : 'error');
-                          });
+                          void upsertCloudProfile(authUser.id, { avatar_url: null });
                         }
                       }}
                       title={t.removePhoto}

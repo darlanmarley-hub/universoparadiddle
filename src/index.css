@@ -713,6 +713,88 @@ button {
   color: var(--text-secondary);
 }
 
+.offline-mode-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  text-align: left;
+  flex-shrink: 0;
+  transition: all 0.2s ease;
+}
+
+.offline-mode-btn:hover {
+  border-color: rgba(56, 189, 248, 0.35);
+}
+
+.offline-mode-btn.active {
+  background: rgba(16, 185, 129, 0.1);
+  border-color: rgba(16, 185, 129, 0.45);
+}
+
+.offline-mode-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.offline-mode-btn.active .offline-mode-left svg {
+  color: #34d399;
+}
+
+.offline-mode-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.offline-mode-text strong {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.offline-mode-text span {
+  font-size: 0.68rem;
+  color: var(--text-secondary);
+  line-height: 1.25;
+}
+
+.offline-switch {
+  width: 34px;
+  height: 20px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  padding: 2px;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  transition: background 0.2s ease;
+}
+
+.offline-switch.on {
+  background: #10b981;
+}
+
+.offline-switch-knob {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.2s ease;
+}
+
+.offline-switch.on .offline-switch-knob {
+  transform: translateX(14px);
+}
+
 .rail-section-label {
   font-size: 0.7rem;
   font-weight: 700;

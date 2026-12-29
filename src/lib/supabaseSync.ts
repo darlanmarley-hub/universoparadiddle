@@ -181,11 +181,63 @@ export async function upsertCloudProfile(
   }
 }
 
+const PENDING_PROGRESS_KEY = 'universo-paradiddle:pending-progress';
+
+function queuePendingProgress(itemKey: string, completed: boolean) {
+  try {
+    const raw = localStorage.getItem(PENDING_PROGRESS_KEY);
+    const map: Record<string, boolean> = raw ? JSON.parse(raw) : {};
+    map[itemKey] = completed;
+    localStorage.setItem(PENDING_PROGRESS_KEY, JSON.stringify(map));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export async function flushPendingProgressQueue(userId: string): Promise<void> {
+  try {
+    const raw = localStorage.getItem(PENDING_PROGRESS_KEY);
+    if (!raw) return;
+    const map: Record<string, boolean> = JSON.parse(raw);
+    const entries = Object.entries(map);
+    if (entries.length === 0) return;
+
+    const toAdd = entries.filter(([, v]) => v).map(([k]) => k);
+    const toRemove = entries.filter(([, v]) => !v).map(([k]) => k);
+
+    let ok = true;
+    if (toAdd.length > 0) {
+      const { error } = await supabase.from('user_progress').upsert(
+        toAdd.map((item_key) => ({ user_id: userId, item_key })),
+        { onConflict: 'user_id,item_key', ignoreDuplicates: true }
+      );
+      if (error) ok = false;
+    }
+    if (toRemove.length > 0) {
+      const { error } = await supabase
+        .from('user_progress')
+        .delete()
+        .eq('user_id', userId)
+        .in('item_key', toRemove);
+      if (error) ok = false;
+    }
+    if (ok) {
+      localStorage.removeItem(PENDING_PROGRESS_KEY);
+    }
+  } catch {
+    // Keep queue for next retry
+  }
+}
+
 export async function setCloudProgressItem(
   userId: string,
   itemKey: string,
   completed: boolean
 ): Promise<boolean> {
+  if (typeof navigator !== 'undefined' && !navigator.onLine) {
+    queuePendingProgress(itemKey, completed);
+    return false;
+  }
   try {
     if (completed) {
       const { error } = await supabase
@@ -194,16 +246,25 @@ export async function setCloudProgressItem(
           { user_id: userId, item_key: itemKey },
           { onConflict: 'user_id,item_key', ignoreDuplicates: true }
         );
-      return !error;
+      if (error) {
+        queuePendingProgress(itemKey, completed);
+        return false;
+      }
+      return true;
     } else {
       const { error } = await supabase
         .from('user_progress')
         .delete()
         .eq('user_id', userId)
         .eq('item_key', itemKey);
-      return !error;
+      if (error) {
+        queuePendingProgress(itemKey, completed);
+        return false;
+      }
+      return true;
     }
   } catch {
+    queuePendingProgress(itemKey, completed);
     return false;
   }
 }
