@@ -670,7 +670,7 @@ export function App() {
             </div>
           </div>
 
-          <div>
+          <div className="rail-modules-area">
             <div className="rail-section-label">Módulos</div>
             <div className="module-tree">
               {MODULES.map((mod) => {
