@@ -787,24 +787,41 @@ export function App() {
               {MODULES.map((mod) => {
                 const isModActive = mod.id === activeModule.id;
                 const isModExpanded = expandedModuleIds.includes(mod.id);
+                const modExercises = mod.sections.flatMap((s) => s.exercises);
+                const modDone = modExercises.filter((ex) => completedIds.includes(ex.id)).length;
+                const modTotal = modExercises.length;
+                const modPercent = modTotal > 0 ? Math.round((modDone / modTotal) * 100) : 0;
                 return (
                   <div key={mod.id} className="module-group">
                     <button
                       type="button"
-                      className={`module-header-btn ${isModActive ? 'active' : ''}`}
+                      className={`module-header-btn ${isModActive ? 'active' : ''} ${modDone > 0 ? 'has-progress' : ''} ${modPercent === 100 ? 'is-complete' : ''}`}
                       onClick={() => toggleModuleAccordion(mod.id)}
                       aria-expanded={isModExpanded}
                     >
-                      <span className="module-header-left">
-                        <span className={`module-dot ${mod.accentColor}`} />
-                        {translateContent(mod.title, language)}
-                      </span>
-                      <span className="module-header-right">
-                        <ChevronDown
-                          size={15}
-                          className={`module-chevron ${isModExpanded ? 'open' : ''}`}
+                      <div className="module-header-top">
+                        <span className="module-header-left">
+                          <span className={`module-dot ${mod.accentColor}`} />
+                          {translateContent(mod.title, language)}
+                        </span>
+                        <span className="module-header-right">
+                          {modDone > 0 && (
+                            <span className="module-progress-badge">
+                              {modPercent}%
+                            </span>
+                          )}
+                          <ChevronDown
+                            size={15}
+                            className={`module-chevron ${isModExpanded ? 'open' : ''}`}
+                          />
+                        </span>
+                      </div>
+                      <div className="module-progress-track" aria-hidden="true">
+                        <div
+                          className="module-progress-fill"
+                          style={{ width: `${modPercent}%` }}
                         />
-                      </span>
+                      </div>
                     </button>
 
                     {isModExpanded && (
@@ -812,11 +829,18 @@ export function App() {
                         {mod.sections.map((sec) => {
                           const isSecActive = sec.id === activeSection.id;
                           const isSecExpanded = expandedSectionIds.includes(sec.id);
+                          const secDone = sec.exercises.filter((ex) =>
+                            completedIds.includes(ex.id)
+                          ).length;
+                          const secPercent =
+                            sec.exercises.length > 0
+                              ? Math.round((secDone / sec.exercises.length) * 100)
+                              : 0;
                           return (
                             <div key={sec.id} className="section-group">
                               <button
                                 type="button"
-                                className={`section-header-btn ${isSecActive ? 'active' : ''}`}
+                                className={`section-header-btn ${isSecActive ? 'active' : ''} ${secDone > 0 ? 'has-progress' : ''}`}
                                 onClick={() => toggleSectionAccordion(sec.id)}
                                 aria-expanded={isSecExpanded}
                               >
@@ -824,11 +848,26 @@ export function App() {
                                   <span className={`module-dot ${sec.accentColor}`} />
                                   {translateContent(sec.title, language)}
                                 </span>
-                                <ChevronDown
-                                  size={14}
-                                  className={`module-chevron ${isSecExpanded ? 'open' : ''}`}
-                                />
+                                <span className="module-header-right">
+                                  {secDone > 0 && (
+                                    <span className="section-progress-badge">
+                                      {secDone}/{sec.exercises.length}
+                                    </span>
+                                  )}
+                                  <ChevronDown
+                                    size={14}
+                                    className={`module-chevron ${isSecExpanded ? 'open' : ''}`}
+                                  />
+                                </span>
                               </button>
+                              {secDone > 0 && (
+                                <div className="section-progress-track" aria-hidden="true">
+                                  <div
+                                    className="module-progress-fill"
+                                    style={{ width: `${secPercent}%` }}
+                                  />
+                                </div>
+                              )}
 
                               {isSecExpanded && (
                                 <div className="module-exercises">
