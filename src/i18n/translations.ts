@@ -119,6 +119,49 @@ export const UI_TEXT = {
   },
 } as const;
 
+const EXACT_TRANSLATIONS: Record<string, string> = {
+  'Comece devagar e só aumente o BPM quando o padrão estiver firme.':
+    'Start slow and only increase the BPM once the pattern feels solid.',
+  'Repita de 15 a 20 vezes antes de avançar.':
+    'Repeat 15 to 20 times before moving forward.',
+  'Atenção à primeira nota do toque duplo subindo para o tom agudo e voltando para a caixa.':
+    'Pay attention to the first note of the double stroke moving up to the high tom and returning to the snare.',
+  'Mantenha o pulso firme e uniforme em todos os tempos (1, 2, 3 e 4).':
+    'Keep a steady, even pulse across all beats (1, 2, 3, and 4).',
+  'Controle a transição do tom agudo para a caixa sem acelerar o toque duplo.':
+    'Control the transition from the high tom to the snare without rushing the double stroke.',
+  'Repita de 15 a 20 vezes antes de passar para o próximo.':
+    'Repeat 15 to 20 times before moving on to the next one.',
+  'Evite tencionar o pulso quando dividir o toque duplo entre tom agudo e caixa.':
+    'Avoid tensing your wrist when splitting the double stroke between the high tom and snare.',
+  'Mantenha a precisão rítmica marcando os tempos 1, 2, 3 e 4.':
+    'Maintain rhythmic precision by marking beats 1, 2, 3, and 4.',
+  'As cabeças de tempo no tom agudo marcam o início de cada grupo de 4 notas.':
+    'The downbeats on the high tom mark the start of each 4-note group.',
+  'Busque volume uniforme entre mão direita e mão esquerda no tom.':
+    'Aim for even volume between your right and left hands on the tom.',
+  'Nos tempos 3 e 4, note que o tempo 3 começa no surdo com a mão direita e o tempo 4 com a mão esquerda.':
+    'On beats 3 and 4, notice that beat 3 starts on the floor tom with the right hand and beat 4 with the left hand.',
+  'Mantenha o andamento lento até o deslocamento entre os três tambores soar natural.':
+    'Keep the tempo slow until moving across the three toms sounds natural.',
+  'Observe que todos os toques no tom agudo neste exercício são feitos com a mão direita (D).':
+    'Notice that every hit on the high tom in this exercise is played with the right hand (R).',
+  'Mantenha a mão esquerda estável na caixa.':
+    'Keep your left hand steady on the snare.',
+  'Atenção à mão esquerda indo ao surdo na 3ª nota e voltando rápido para a caixa na 4ª nota.':
+    'Watch your left hand moving to the floor tom on the 3rd note and returning quickly to the snare on the 4th note.',
+  'Repita de 15 a 20 vezes mantendo a consistência entre todos os tempos.':
+    'Repeat 15 to 20 times while keeping consistency across all beats.',
+  'Leia compasso por tempo antes de juntar tudo em loop.':
+    'Read beat by beat before putting everything together in a loop.',
+  'Não acelere antes de dominar a troca entre tom agudo e surdo.':
+    'Do not speed up before mastering the switch between the high tom and floor tom.',
+  'No tempo 2, execute o toque duplo de mão esquerda completo no surdo.':
+    'On beat 2, play the full left-hand double stroke on the floor tom.',
+  'Use o rebote natural do surdo para não perder a precisão ao subir para o tom agudo no tempo 3.':
+    'Use the natural rebound of the floor tom so you do not lose precision when moving up to the high tom on beat 3.',
+};
+
 const EN_REPLACEMENTS: [RegExp, string][] = [
   [/\bMódulo\b/g, 'Module'],
   [/\bParte\b/g, 'Part'],
@@ -149,6 +192,12 @@ const EN_REPLACEMENTS: [RegExp, string][] = [
   [/\bExplosões Contínuas em Fusas\b/gi, 'Continuous 32nd-Note Bursts'],
   [/\bSextinas\b/gi, 'Sextuplets'],
   [/\bTercinas\b/gi, 'Triplets'],
+  [/\bSemicolcheias\b/gi, '16th Notes'],
+  [/\bsemicolcheias\b/g, '16th notes'],
+  [/\bsemicolcheia\b/g, '16th note'],
+  [/\bFusas\b/g, '32nd Notes'],
+  [/\bfusas\b/g, '32nd notes'],
+  [/\bfusa\b/g, '32nd note'],
   [/\b16 Notas\b/gi, '16 Notes'],
   [/\b12 Notas\b/gi, '12 Notes'],
   [/\bCompasso\b/gi, 'Time Signature'],
@@ -159,7 +208,9 @@ const EN_REPLACEMENTS: [RegExp, string][] = [
   [/\bSurdo\b/g, 'Floor Tom'],
   [/\bsurdo\b/g, 'floor tom'],
   [/\bcaixa\b/g, 'snare'],
+  [/\bCaixa\b/g, 'Snare'],
   [/\bbumbo\b/g, 'kick'],
+  [/\bBumbo\b/g, 'Kick'],
   [/\bchimbal\b/g, 'hi-hat'],
   [/\bChimbal\b/g, 'Hi-hat'],
   [/\bprato de condução\b/gi, 'ride cymbal'],
@@ -174,7 +225,7 @@ const EN_REPLACEMENTS: [RegExp, string][] = [
   [/\bAcento\b/g, 'Accent'],
   [/\bacento\b/g, 'accent'],
   [/\bnos tambores\b/gi, 'around the toms'],
-  [/\bpelo(s)? tambores\b/gi, 'around the toms'],
+  [/\bpelos tambores\b/gi, 'around the toms'],
   [/\bna caixa\b/gi, 'on the snare'],
   [/\bno surdo\b/gi, 'on the floor tom'],
   [/\bno tom agudo\b/gi, 'on the high tom'],
@@ -201,10 +252,66 @@ const EN_REPLACEMENTS: [RegExp, string][] = [
   [/\bcompasso de\b/gi, 'bar of'],
   [/\bcompasso\b/gi, 'bar'],
   [/\bcompassos\b/gi, 'bars'],
+  [/\btodos os\b/gi, 'all'],
+  [/\btodas as\b/gi, 'all'],
+  [/\bmantendo\b/gi, 'keeping'],
+  [/\bcriando\b/gi, 'creating'],
+  [/\bexecutando\b/gi, 'playing'],
+  [/\btocando\b/gi, 'playing'],
+  [/\busando\b/gi, 'using'],
+  [/\baplicando\b/gi, 'applying'],
+  [/\bcombinando\b/gi, 'combining'],
+  [/\bdestacando\b/gi, 'highlighting'],
+  [/\bmarcando\b/gi, 'marking'],
+  [/\bfechando\b/gi, 'closing'],
+  [/\babrindo\b/gi, 'opening'],
+  [/\bcruzando\b/gi, 'crossing'],
+  [/\bdeslocado\b/gi, 'displaced'],
+  [/\bdeslocados\b/gi, 'displaced'],
+  [/\bdeslocamento\b/gi, 'displacement'],
+  [/\bentre\b/gi, 'between'],
+  [/\bsobre\b/gi, 'over'],
+  [/\bantes\b/gi, 'before'],
+  [/\bdepois\b/gi, 'after'],
+  [/\benquanto\b/gi, 'while'],
+  [/\bpara\b/gi, 'to'],
+  [/\bcom\b/gi, 'with'],
+  [/\bsem\b/gi, 'without'],
+  [/\bnotas\b/gi, 'notes'],
+  [/\bnota\b/gi, 'note'],
+  [/\btempos\b/gi, 'beats'],
+  [/\btempo\b/gi, 'beat'],
+  [/\bgrupos\b/gi, 'groups'],
+  [/\bgrupo\b/gi, 'group'],
+  [/\bblocos\b/gi, 'blocks'],
+  [/\bbloco\b/gi, 'block'],
+  [/\bcélula\b/gi, 'cell'],
+  [/\bfrase\b/gi, 'phrase'],
+  [/\bpulso\b/gi, 'pulse'],
+  [/\bvelocidade\b/gi, 'speed'],
+  [/\bprecisão\b/gi, 'precision'],
+  [/\bfluidez\b/gi, 'fluidity'],
+  [/\bcontrole\b/gi, 'control'],
+  [/\bindependência\b/gi, 'independence'],
+  [/\bmáxima\b/gi, 'maximum'],
+  [/\bfinal\b/gi, 'final'],
+  [/\binicial\b/gi, 'initial'],
+  [/\bclássico\b/gi, 'classic'],
+  [/\bclássica\b/gi, 'classic'],
+  [/\bmoderno\b/gi, 'modern'],
+  [/\bmoderna\b/gi, 'modern'],
+  [/\bcompleto\b/gi, 'complete'],
+  [/\bcompleta\b/gi, 'complete'],
+  [/\bcontinuo\b/gi, 'continuous'],
+  [/\bcontínuo\b/gi, 'continuous'],
+  [/\bcontínua\b/gi, 'continuous'],
+  [/\bavançado\b/gi, 'advanced'],
+  [/\bavançada\b/gi, 'advanced'],
 ];
 
 export function translateContent(text: string, lang: AppLanguage): string {
   if (lang === 'pt') return text;
+  if (EXACT_TRANSLATIONS[text]) return EXACT_TRANSLATIONS[text];
   let result = text;
   for (const [pattern, replacement] of EN_REPLACEMENTS) {
     result = result.replace(pattern, replacement);
