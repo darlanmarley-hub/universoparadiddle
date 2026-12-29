@@ -482,7 +482,7 @@ export function App() {
       if (event === 'SIGNED_IN' && session?.user) {
         setAccessNotice(null);
         setSessionPausedByOtherDevice(false);
-        void claimSingleActiveSession(session.user.id, true);
+        void claimSingleActiveSession(session.user.id, false);
       }
     });
 
@@ -507,7 +507,7 @@ export function App() {
     if (!authUser || reconnecting) return;
     setReconnecting(true);
     try {
-      await claimSingleActiveSession(authUser.id, true);
+      await claimSingleActiveSession(authUser.id, false);
       setSessionPausedByOtherDevice(false);
     } finally {
       setReconnecting(false);

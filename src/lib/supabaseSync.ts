@@ -79,26 +79,42 @@ export function getOrCreateLocalSessionTag(forceNew = false): string {
   return tag;
 }
 
+let activeClaimPromise: Promise<string> | null = null;
+
 export async function claimSingleActiveSession(
   userId: string,
   forceNew = false
 ): Promise<string> {
   const tag = getOrCreateLocalSessionTag(forceNew);
-  try {
-    await supabase.from('user_sessions').delete().eq('user_id', userId);
-    await supabase.from('user_sessions').insert({
-      user_id: userId,
-      device_label: tag,
-      last_seen_at: new Date().toISOString(),
-    });
-  } catch {
-    // Non-blocking if tables are not created yet
-  }
-  return tag;
+  const run = async (): Promise<string> => {
+    try {
+      await supabase.from('user_sessions').delete().eq('user_id', userId);
+      await supabase.from('user_sessions').insert({
+        user_id: userId,
+        device_label: tag,
+        last_seen_at: new Date().toISOString(),
+      });
+    } catch {
+      // Non-blocking if tables are not created yet
+    }
+    return tag;
+  };
+  const promise = run().finally(() => {
+    if (activeClaimPromise === promise) {
+      activeClaimPromise = null;
+    }
+  });
+  activeClaimPromise = promise;
+  return promise;
 }
 
 export async function isCurrentSessionStillActive(userId: string): Promise<boolean> {
   try {
+    if (activeClaimPromise) {
+      await activeClaimPromise;
+      return true;
+    }
+
     const localTag = localStorage.getItem(SESSION_TAG_KEY);
     if (!localTag) return true;
 
