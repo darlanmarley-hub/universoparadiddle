@@ -201,7 +201,8 @@ Deno.serve(async (req) => {
 
   let rawEventId: string | null = null;
   try {
-    const payload = (await req.json()) as Payload;
+    const rawBody = (await req.json()) as Payload & { data?: Payload };
+    const payload: Payload = rawBody.data && !rawBody.client && !rawBody.email ? { ...rawBody, ...rawBody.data } : rawBody;
     const expectedSecret = Deno.env.get('GREENN_WEBHOOK_TOKEN') || Deno.env.get('WEBHOOK_SECRET');
     const urlParams = new URL(req.url).searchParams;
     const incomingSecret =
@@ -251,10 +252,29 @@ Deno.serve(async (req) => {
     const isApproved =
       !isRefund &&
       !isCancel &&
-      (s === 'paid' || s === 'approved' || s === 'completed' || s === 'active' || s === 'ativo' || s.includes('paid'));
+      (s === 'paid' ||
+        s === 'approved' ||
+        s === 'completed' ||
+        s === 'active' ||
+        s === 'ativo' ||
+        s.includes('paid') ||
+        s.includes('approv') ||
+        s.includes('aprovad') ||
+        s.includes('complet') ||
+        s.includes('confirm') ||
+        s.includes('authoriz') ||
+        s.includes('liberad'));
 
     if (!isApproved && !isRefund && !isCancel) {
-      if (rawEventId) await admin.from('webhook_raw_events').update({ processed: true }).eq('id', rawEventId);
+      if (rawEventId) {
+      await admin
+        .from('webhook_raw_events')
+        .update({
+          processed: brevo ? brevo.ok : true,
+          error_message: brevo && !brevo.ok ? `Brevo error (${brevo.status ?? 'n/a'}): ${brevo.error}` : null,
+        })
+        .eq('id', rawEventId);
+    }
       return json({ ok: true, ignored_status: statusSignal, lang });
     }
 
@@ -281,7 +301,15 @@ Deno.serve(async (req) => {
     }
 
     if (!user) {
-      if (rawEventId) await admin.from('webhook_raw_events').update({ processed: true }).eq('id', rawEventId);
+      if (rawEventId) {
+      await admin
+        .from('webhook_raw_events')
+        .update({
+          processed: brevo ? brevo.ok : true,
+          error_message: brevo && !brevo.ok ? `Brevo error (${brevo.status ?? 'n/a'}): ${brevo.error}` : null,
+        })
+        .eq('id', rawEventId);
+    }
       return json({ ok: true, skipped: 'User not found', lang });
     }
 
@@ -400,7 +428,15 @@ Deno.serve(async (req) => {
         )
       : undefined;
 
-    if (rawEventId) await admin.from('webhook_raw_events').update({ processed: true }).eq('id', rawEventId);
+    if (rawEventId) {
+      await admin
+        .from('webhook_raw_events')
+        .update({
+          processed: brevo ? brevo.ok : true,
+          error_message: brevo && !brevo.ok ? `Brevo error (${brevo.status ?? 'n/a'}): ${brevo.error}` : null,
+        })
+        .eq('id', rawEventId);
+    }
     return json({
       ok: true,
       provider,
