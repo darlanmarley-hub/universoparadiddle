@@ -904,11 +904,8 @@ export function App() {
                 </div>
               </div>
               <div className="brand-text">
-                <h1>
-                  {profileName && profileName !== 'Perfil'
-                    ? profileName
-                    : 'Universo Paradiddle'}
-                </h1>
+                <h1>Universo Paradiddle</h1>
+                <span className="brand-tagline">{t.tagline}</span>
                 <span className="brand-action-hint">
                   {profilePhoto ? t.profileHintOpen : t.profileHintAddPhoto}
                 </span>

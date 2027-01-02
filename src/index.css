@@ -155,10 +155,16 @@ button {
   min-width: 0;
 }
 
+.brand-text .brand-tagline {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
 .brand-text .brand-action-hint {
   display: block;
-  margin-top: 2px;
-  font-size: 0.72rem;
+  margin-top: 3px;
+  font-size: 0.71rem;
   font-weight: 600;
   color: #7dd3fc;
 }
