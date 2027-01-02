@@ -88,18 +88,18 @@ class DrumEngine {
         window.AudioContext ||
         (window as unknown as { webkitAudioContext: typeof AudioContext })
           .webkitAudioContext;
-      this.ctx = new AudioCtx();
+      this.ctx = new AudioCtx({ latencyHint: 'playback' });
 
       const compressor = this.ctx.createDynamicsCompressor();
-      compressor.threshold.value = -3;
-      compressor.knee.value = 12;
-      compressor.ratio.value = 2.0;
-      compressor.attack.value = 0.004;
-      compressor.release.value = 0.14;
+      compressor.threshold.value = -10;
+      compressor.knee.value = 6;
+      compressor.ratio.value = 10;
+      compressor.attack.value = 0.001;
+      compressor.release.value = 0.12;
       compressor.connect(this.ctx.destination);
 
       this.masterGain = this.ctx.createGain();
-      this.masterGain.gain.value = 0.95;
+      this.masterGain.gain.value = 0.72;
       this.masterGain.connect(compressor);
 
       this.clickBuffers.clickHigh = this.renderWoodblock(this.ctx, 1480);
@@ -144,11 +144,13 @@ class DrumEngine {
 
     for (let i = 0; i < len; i++) {
       const t = i / sr;
-      const env = Math.exp(-t / 0.009);
+      const attack = Math.min(1, t / 0.002);
+      const tailFade = i > len - 120 ? (len - i) / 120 : 1;
+      const env = Math.exp(-t / 0.009) * attack * tailFade;
       const tone =
         Math.sin(2 * Math.PI * freq * t) * 0.7 +
         Math.sin(2 * Math.PI * freq * 2.15 * t) * 0.3;
-      data[i] = tone * env * 0.65;
+      data[i] = tone * env * 0.6;
     }
     return buf;
   }
@@ -206,7 +208,12 @@ class DrumEngine {
   private scheduler = () => {
     if (!this.isPlaying || !this.ctx) return;
 
-    const scheduleAheadTime = 0.12;
+    // Prevent burst catch-up notes if Android tablet thread paused briefly
+    if (this.nextNoteTime < this.ctx.currentTime - 0.08) {
+      this.nextNoteTime = this.ctx.currentTime + 0.02;
+    }
+
+    const scheduleAheadTime = 0.22;
     while (this.nextNoteTime < this.ctx.currentTime + scheduleAheadTime) {
       this.scheduleNote(this.currentStep, this.nextNoteTime);
       this.advanceStep();
@@ -329,17 +336,20 @@ class DrumEngine {
   ) {
     if (!this.ctx || !buffer || !this.masterGain) return;
 
+    const startTime = Math.max(this.ctx.currentTime + 0.004, time);
     const src = this.ctx.createBufferSource();
     src.buffer = buffer;
-    src.playbackRate.setValueAtTime(playbackRate, time);
+    src.playbackRate.setValueAtTime(playbackRate, startTime);
 
     const gain = this.ctx.createGain();
-    gain.gain.setValueAtTime(volume, time);
+    gain.gain.setValueAtTime(0.0001, startTime);
+    gain.gain.linearRampToValueAtTime(volume, startTime + 0.0015);
 
+    let filter: BiquadFilterNode | null = null;
     if (isGhost) {
-      const filter = this.ctx.createBiquadFilter();
+      filter = this.ctx.createBiquadFilter();
       filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(2100, time);
+      filter.frequency.setValueAtTime(2100, startTime);
       src.connect(filter);
       filter.connect(gain);
     } else {
@@ -348,7 +358,17 @@ class DrumEngine {
 
     gain.connect(this.masterGain);
 
-    src.start(time);
+    src.onended = () => {
+      try {
+        src.disconnect();
+        filter?.disconnect();
+        gain.disconnect();
+      } catch {
+        // Ignore already disconnected nodes
+      }
+    };
+
+    src.start(startTime);
   }
 }
 
