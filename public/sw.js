@@ -94,6 +94,9 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
+  // Never cache version.json so update checks always see the latest GitHub/Vercel deploy
+  if (url.pathname === '/version.json') return;
+
   // Navigation requests: network first with offline index.html fallback
   if (req.mode === 'navigate') {
     event.respondWith(

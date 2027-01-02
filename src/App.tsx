@@ -53,6 +53,8 @@ const STORAGE_KEY_OFFLINE_MODE = 'universo-paradiddle:offline-mode';
 const STORAGE_KEY_OFFLINE_USER = 'universo-paradiddle:offline-user';
 const APP_VERSION = '1.2.0';
 
+declare const __APP_BUILD_ID__: string;
+
 export function App() {
   const [authUser, setAuthUser] = useState<SupabaseUser | null>(null);
   const [authLoading, setAuthLoading] = useState<boolean>(true);
@@ -65,6 +67,8 @@ export function App() {
     return localStorage.getItem(STORAGE_KEY_OFFLINE_MODE) === '1';
   });
   const [offlineCaching, setOfflineCaching] = useState<boolean>(false);
+  const [updateAvailable, setUpdateAvailable] = useState<boolean>(false);
+  const [updateBannerDismissed, setUpdateBannerDismissed] = useState<boolean>(false);
   const explicitLogoutRef = useRef<boolean>(false);
   const cloudHydratedRef = useRef<boolean>(false);
   const [activeModuleId, setActiveModuleId] = useState<string>(MODULES[0].id);
@@ -629,6 +633,46 @@ export function App() {
   }, []);
 
   useEffect(() => {
+    if (!import.meta.env.PROD) return;
+    let active = true;
+
+    const checkForUpdates = async () => {
+      if (!navigator.onLine) return;
+      try {
+        const res = await fetch(`/version.json?t=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = (await res.json()) as { buildId?: string };
+        if (active && data?.buildId && data.buildId !== __APP_BUILD_ID__) {
+          setUpdateAvailable(true);
+        }
+      } catch {
+        // Ignore network errors during version check
+      }
+    };
+
+    void checkForUpdates();
+    const interval = window.setInterval(() => {
+      void checkForUpdates();
+    }, 60000);
+    const onFocus = () => {
+      void checkForUpdates();
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        void checkForUpdates();
+      }
+    };
+    window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+      window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, []);
+
+  useEffect(() => {
     if (!authUser || !cloudHydratedRef.current || !navigator.onLine) return;
     const timer = window.setTimeout(() => {
       void upsertCloudProfile(authUser.id, {
@@ -923,30 +967,6 @@ export function App() {
               </div>
             </div>
 
-            <div className="rail-handedness-box">
-              <span className="rail-handedness-label">{t.sticking}</span>
-              <div
-                className="notation-toggle"
-                role="group"
-                aria-label="Manulação Destro ou Canhoto"
-              >
-                <button
-                  type="button"
-                  className={`notation-btn ${handedness === 'destro' ? 'active' : ''}`}
-                  onClick={() => setHandedness('destro')}
-                >
-                  {t.rightHanded}
-                </button>
-                <button
-                  type="button"
-                  className={`notation-btn ${handedness === 'canhoto' ? 'active' : ''}`}
-                  onClick={() => setHandedness('canhoto')}
-                >
-                  {t.leftHanded}
-                </button>
-              </div>
-            </div>
-
             <button
               type="button"
               className={`offline-mode-btn ${offlineMode ? 'active' : ''}`}
@@ -1103,6 +1123,34 @@ export function App() {
       </aside>
 
       <main className="studio-main">
+        {updateAvailable && !updateBannerDismissed && (
+          <div className="update-available-banner" role="status">
+            <div className="update-available-left">
+              <Sparkles size={16} />
+              <div>
+                <strong>{t.updateAvailableTitle}</strong>
+                <span>{t.updateAvailableDesc}</span>
+              </div>
+            </div>
+            <div className="update-available-actions">
+              <button
+                type="button"
+                className="update-available-btn"
+                onClick={handleUpdateApp}
+              >
+                {t.updateNowBtn}
+              </button>
+              <button
+                type="button"
+                className="update-available-close"
+                onClick={() => setUpdateBannerDismissed(true)}
+                aria-label="Fechar aviso"
+              >
+                <X size={15} />
+              </button>
+            </div>
+          </div>
+        )}
         <div className="studio-content">
           <div className="context-line">
             <span>{translateContent(activeModule.title, language)}</span>
@@ -1184,78 +1232,104 @@ export function App() {
         </div>
 
         <footer className="transport-dock">
-          <div className="dock-left">
-            <button
-              type="button"
-              className={`play-btn ${isPlaying ? 'playing' : ''}`}
-              onClick={togglePlay}
-            >
-              {isPlaying ? <Pause size={18} /> : <Play size={18} />}
-              {isPlaying ? t.pause : t.play}
-            </button>
+          <div className="dock-main-row">
+            <div className="dock-left">
+              <button
+                type="button"
+                className={`play-btn ${isPlaying ? 'playing' : ''}`}
+                onClick={togglePlay}
+              >
+                {isPlaying ? <Pause size={18} /> : <Play size={18} />}
+                {isPlaying ? t.pause : t.play}
+              </button>
 
-            <select
-              className="kit-select"
-              value={kitId}
-              onChange={(e) => setKitId(e.target.value as DrumKitId)}
-              aria-label="Modelo da bateria acústica"
-              title="Escolher modelo de bateria acústica"
+              <select
+                className="kit-select"
+                value={kitId}
+                onChange={(e) => setKitId(e.target.value as DrumKitId)}
+                aria-label="Modelo da bateria acústica"
+                title="Escolher modelo de bateria acústica"
+              >
+                {DRUM_KITS.map((kit) => (
+                  <option key={kit.id} value={kit.id}>
+                    {t.kitLabel} {kit.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div
+              className="dock-tempo"
+              onWheel={(e) => {
+                e.preventDefault();
+                adjustBpm(e.deltaY < 0 ? 1 : -1);
+              }}
             >
-              {DRUM_KITS.map((kit) => (
-                <option key={kit.id} value={kit.id}>
-                  {t.kitLabel} {kit.label}
-                </option>
-              ))}
-            </select>
+              <button
+                type="button"
+                className="nudge-btn"
+                onPointerDown={() => startHold(-1)}
+                onPointerUp={stopHold}
+                onPointerLeave={stopHold}
+                onPointerCancel={stopHold}
+                title={t.bpmDecrease}
+                aria-label={t.bpmDecrease}
+              >
+                <Minus size={16} />
+              </button>
+
+              <input
+                type="range"
+                className="bpm-slider"
+                min={minBpm}
+                max={maxBpm}
+                step={1}
+                value={bpm}
+                onChange={(e) => setBpm(Number(e.target.value))}
+                aria-label="BPM"
+              />
+
+              <button
+                type="button"
+                className="nudge-btn"
+                onPointerDown={() => startHold(1)}
+                onPointerUp={stopHold}
+                onPointerLeave={stopHold}
+                onPointerCancel={stopHold}
+                title={t.bpmIncrease}
+                aria-label={t.bpmIncrease}
+              >
+                <Plus size={16} />
+              </button>
+
+              <div className="bpm-badge" title={t.bpmWheelHint}>
+                {bpm}
+                <span>BPM</span>
+              </div>
+            </div>
           </div>
 
-          <div
-            className="dock-tempo"
-            onWheel={(e) => {
-              e.preventDefault();
-              adjustBpm(e.deltaY < 0 ? 1 : -1);
-            }}
-          >
-            <button
-              type="button"
-              className="nudge-btn"
-              onPointerDown={() => startHold(-1)}
-              onPointerUp={stopHold}
-              onPointerLeave={stopHold}
-              onPointerCancel={stopHold}
-              title={t.bpmDecrease}
-              aria-label={t.bpmDecrease}
+          <div className="dock-handedness-row">
+            <span className="rail-handedness-label">{t.sticking}</span>
+            <div
+              className="notation-toggle"
+              role="group"
+              aria-label="Manulação Destro ou Canhoto"
             >
-              <Minus size={16} />
-            </button>
-
-            <input
-              type="range"
-              className="bpm-slider"
-              min={minBpm}
-              max={maxBpm}
-              step={1}
-              value={bpm}
-              onChange={(e) => setBpm(Number(e.target.value))}
-              aria-label="BPM"
-            />
-
-            <button
-              type="button"
-              className="nudge-btn"
-              onPointerDown={() => startHold(1)}
-              onPointerUp={stopHold}
-              onPointerLeave={stopHold}
-              onPointerCancel={stopHold}
-              title={t.bpmIncrease}
-              aria-label={t.bpmIncrease}
-            >
-              <Plus size={16} />
-            </button>
-
-            <div className="bpm-badge" title={t.bpmWheelHint}>
-              {bpm}
-              <span>BPM</span>
+              <button
+                type="button"
+                className={`notation-btn ${handedness === 'destro' ? 'active' : ''}`}
+                onClick={() => setHandedness('destro')}
+              >
+                {t.rightHanded}
+              </button>
+              <button
+                type="button"
+                className={`notation-btn ${handedness === 'canhoto' ? 'active' : ''}`}
+                onClick={() => setHandedness('canhoto')}
+              >
+                {t.leftHanded}
+              </button>
             </div>
           </div>
         </footer>
