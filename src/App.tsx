@@ -899,7 +899,6 @@ export function App() {
                     <Camera size={10} />
                   </span>
                 </div>
-                <span className="brand-profile-label">{t.profileLabel}</span>
               </div>
               <div className="brand-text">
                 <h1>
