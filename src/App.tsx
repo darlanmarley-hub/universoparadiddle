@@ -915,15 +915,6 @@ export function App() {
               </div>
               <ChevronRight size={16} className="brand-chevron" aria-hidden="true" />
             </button>
-
-            <button
-              type="button"
-              className="icon-btn mobile-close-btn"
-              onClick={() => setMobileMenuOpen(false)}
-              aria-label="Fechar menu"
-            >
-              <X size={20} />
-            </button>
           </div>
 
           <button
