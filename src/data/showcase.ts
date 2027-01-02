@@ -8,28 +8,28 @@ export interface ShowcaseItem {
   url: string;
 }
 
-// Adicione ou edite aqui seus aplicativos e cursos com os links de venda/acesso:
+// Aplicativos e cursos divulgados na janela "Mais Apps & Cursos"
 export const SHOWCASE_ITEMS: ShowcaseItem[] = [
   {
-    id: 'app-sonare',
+    id: 'app-batera-no-tempo',
     kind: 'app',
-    titlePt: 'Sonare — Treino Musical Interativo',
-    titleEn: 'Sonare — Interactive Music Training',
+    titlePt: 'Batera no Tempo',
+    titleEn: 'Batera no Tempo',
     descriptionPt:
-      'Aplicativo interativo para desenvolver leitura, ritmo e técnica no seu instrumento.',
+      'Aplicativo focado em precisão rítmica, metrônomo avançado, groove e firmeza no tempo para bateristas.',
     descriptionEn:
-      'Interactive app to build sight-reading, rhythm, and technique on your instrument.',
-    url: '',
+      'App focused on rhythmic precision, advanced metronome training, groove, and rock-solid timing for drummers.',
+    url: 'https://bateranotempo.darlanmarley.com/',
   },
   {
-    id: 'curso-bateria',
+    id: 'site-darlan-marley',
     kind: 'course',
-    titlePt: 'Treinamento Completo de Bateria',
-    titleEn: 'Complete Drum Training Course',
+    titlePt: 'Darlan Marley — Cursos e Aulas',
+    titleEn: 'Darlan Marley — Drum Courses & Lessons',
     descriptionPt:
-      'Aulas passo a passo para dominar grooves, viradas, coordenação e musicalidade.',
+      'Conheça todos os cursos, mentorias, métodos e materiais oficiais de bateria com Darlan Marley.',
     descriptionEn:
-      'Step-by-step lessons to master grooves, fills, coordination, and musicality.',
-    url: '',
+      'Explore all official drum courses, mentoring programs, methods, and study materials by Darlan Marley.',
+    url: 'https://darlanmarley.com/',
   },
 ];
