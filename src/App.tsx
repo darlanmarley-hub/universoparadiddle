@@ -7,6 +7,7 @@ import {
   ChevronRight,
   Circle,
   Crown,
+  ExternalLink,
   Info,
   Lightbulb,
   Loader2,
@@ -30,6 +31,7 @@ import { DRUM_KITS, drumEngine, type DrumKitId } from './audio/drumEngine';
 import { DrumStaff } from './components/DrumStaff';
 import { LoginScreen } from './components/LoginScreen';
 import { MODULES } from './data/modules';
+import { SHOWCASE_ITEMS } from './data/showcase';
 import { translateContent, UI_TEXT, type AppLanguage } from './i18n/translations';
 import { supabase } from './lib/supabase';
 import {
@@ -122,6 +124,7 @@ export function App() {
     return localStorage.getItem(STORAGE_KEY_PROFILE_PHOTO);
   });
   const [profileModalOpen, setProfileModalOpen] = useState<boolean>(false);
+  const [showcaseModalOpen, setShowcaseModalOpen] = useState<boolean>(false);
   const [installGuide, setInstallGuide] = useState<'ios' | 'android' | null>(null);
   const [showInstallCallout, setShowInstallCallout] = useState<boolean>(() => {
     return localStorage.getItem(STORAGE_KEY_HIDE_INSTALL) !== '1';
@@ -923,6 +926,18 @@ export function App() {
             </button>
           </div>
 
+          <button
+            type="button"
+            className="showcase-trigger-btn"
+            onClick={() => setShowcaseModalOpen(true)}
+          >
+            <span className="showcase-trigger-left">
+              <Sparkles size={15} />
+              <span>{t.moreAppsCourses}</span>
+            </span>
+            <ChevronRight size={15} className="showcase-trigger-chevron" />
+          </button>
+
           {showInstallCallout && (
             <div className="install-callout">
               <div className="install-callout-top">
@@ -1695,6 +1710,66 @@ export function App() {
                 <LogOut size={15} />
                 {t.signOut}
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Showcase Modal (Mais Apps & Cursos) */}
+      {showcaseModalOpen && (
+        <div
+          className="modal-backdrop"
+          onClick={() => setShowcaseModalOpen(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-label={t.moreAppsCourses}
+        >
+          <div className="profile-modal showcase-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <h3>{t.moreAppsCourses}</h3>
+              <button
+                type="button"
+                className="icon-btn"
+                onClick={() => setShowcaseModalOpen(false)}
+                aria-label="Close"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <p className="showcase-subtitle">{t.showcaseSubtitle}</p>
+
+            <div className="showcase-list">
+              {SHOWCASE_ITEMS.map((item) => {
+                const isEn = language === 'en';
+                const badge =
+                  item.kind === 'app' ? t.showcaseBadgeApp : t.showcaseBadgeCourse;
+                const title = isEn ? item.titleEn : item.titlePt;
+                const desc = isEn ? item.descriptionEn : item.descriptionPt;
+                const hasUrl = Boolean(item.url && item.url.trim());
+                return (
+                  <div key={item.id} className="showcase-card">
+                    <div className="showcase-card-top">
+                      <span className={`showcase-badge ${item.kind}`}>{badge}</span>
+                    </div>
+                    <h4>{title}</h4>
+                    <p>{desc}</p>
+                    {hasUrl ? (
+                      <a
+                        href={item.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="showcase-cta-btn"
+                      >
+                        <span>{t.showcaseLearnMore}</span>
+                        <ExternalLink size={14} />
+                      </a>
+                    ) : (
+                      <span className="showcase-soon-btn">{t.showcaseComingSoon}</span>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           </div>
         </div>
