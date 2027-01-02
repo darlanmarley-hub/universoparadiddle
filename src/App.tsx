@@ -4,6 +4,7 @@ import {
   Check,
   CheckCircle2,
   ChevronDown,
+  ChevronRight,
   Circle,
   Crown,
   Info,
@@ -880,25 +881,37 @@ export function App() {
               aria-label="Abrir Meu Perfil"
             >
               <div className="brand-icon-col">
-                <div className="brand-icon brand-profile-avatar" aria-hidden="true">
-                  {profilePhoto ? (
-                    <img
-                      src={profilePhoto}
-                      alt={profileName}
-                      className="brand-logo-img"
-                    />
-                  ) : profileName.trim() && profileName !== 'Perfil' ? (
-                    profileInitials
-                  ) : (
-                    <User size={20} />
-                  )}
+                <div className="brand-avatar-wrap">
+                  <div className="brand-icon brand-profile-avatar" aria-hidden="true">
+                    {profilePhoto ? (
+                      <img
+                        src={profilePhoto}
+                        alt={profileName}
+                        className="brand-logo-img"
+                      />
+                    ) : profileName.trim() && profileName !== 'Perfil' ? (
+                      profileInitials
+                    ) : (
+                      <User size={20} />
+                    )}
+                  </div>
+                  <span className="brand-avatar-cam" aria-hidden="true">
+                    <Camera size={10} />
+                  </span>
                 </div>
                 <span className="brand-profile-label">{t.profileLabel}</span>
               </div>
               <div className="brand-text">
-                <h1>Universo Paradiddle</h1>
-                <span>{t.tagline}</span>
+                <h1>
+                  {profileName && profileName !== 'Perfil'
+                    ? profileName
+                    : 'Universo Paradiddle'}
+                </h1>
+                <span className="brand-action-hint">
+                  {profilePhoto ? t.profileHintOpen : t.profileHintAddPhoto}
+                </span>
               </div>
+              <ChevronRight size={16} className="brand-chevron" aria-hidden="true" />
             </button>
 
             <button
