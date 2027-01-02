@@ -16,9 +16,9 @@ export const SHOWCASE_ITEMS: ShowcaseItem[] = [
     titlePt: 'Batera no Tempo',
     titleEn: 'Batera no Tempo',
     descriptionPt:
-      'Aplicativo focado em precisão rítmica, metrônomo avançado, groove e firmeza no tempo para bateristas.',
+      'Stick Control, Pozzoli Rítmico e muito mais para evoluir sua técnica e precisão na bateria.',
     descriptionEn:
-      'App focused on rhythmic precision, advanced metronome training, groove, and rock-solid timing for drummers.',
+      'Stick Control, Pozzoli Rhythmic, and much more to level up your drum technique and precision.',
     url: 'https://bateranotempo.darlanmarley.com/',
   },
   {
