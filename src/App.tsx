@@ -707,7 +707,7 @@ export function App() {
     setCompletedIds([]);
     setProfileName('Perfil');
     setProfilePhoto(null);
-    await supabase.auth.signOut().catch(() => {});
+    await supabase.auth.signOut().catch(() => { });
     setAuthUser(null);
     explicitLogoutRef.current = false;
   };
@@ -966,34 +966,6 @@ export function App() {
                 />
               </div>
             </div>
-
-            <button
-              type="button"
-              className={`offline-mode-btn ${offlineMode ? 'active' : ''}`}
-              onClick={toggleOfflineMode}
-              disabled={offlineCaching}
-            >
-              <div className="offline-mode-left">
-                {offlineCaching ? (
-                  <Loader2 size={16} className="spin" />
-                ) : (
-                  <WifiOff size={16} />
-                )}
-                <div className="offline-mode-text">
-                  <strong>{t.offlineModeTitle}</strong>
-                  <span>
-                    {offlineCaching
-                      ? t.offlineCaching
-                      : offlineMode
-                        ? t.offlineReady
-                        : t.offlineTapToEnable}
-                  </span>
-                </div>
-              </div>
-              <span className={`offline-switch ${offlineMode ? 'on' : ''}`} aria-hidden="true">
-                <span className="offline-switch-knob" />
-              </span>
-            </button>
 
             <div className="rail-section-label">{t.modules}</div>
             <div className="module-tree">
@@ -1626,6 +1598,34 @@ export function App() {
                   : t.fullAccessDesc}
               </p>
             </div>
+
+            <button
+              type="button"
+              className={`offline-mode-btn ${offlineMode ? 'active' : ''}`}
+              onClick={toggleOfflineMode}
+              disabled={offlineCaching}
+            >
+              <div className="offline-mode-left">
+                {offlineCaching ? (
+                  <Loader2 size={16} className="spin" />
+                ) : (
+                  <WifiOff size={16} />
+                )}
+                <div className="offline-mode-text">
+                  <strong>{t.offlineModeTitle}</strong>
+                  <span>
+                    {offlineCaching
+                      ? t.offlineCaching
+                      : offlineMode
+                        ? t.offlineReady
+                        : t.offlineTapToEnable}
+                  </span>
+                </div>
+              </div>
+              <span className={`offline-switch ${offlineMode ? 'on' : ''}`} aria-hidden="true">
+                <span className="offline-switch-knob" />
+              </span>
+            </button>
 
             {/* Language & App Info */}
             <div className="app-info-box">
